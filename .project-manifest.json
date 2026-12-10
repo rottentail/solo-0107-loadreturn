@@ -1,0 +1,339 @@
+{
+  "name": "载回谱 · Loadreturn",
+  "slug": "loadreturn",
+  "project_shape": "fullstack",
+  "project_domain": "系统与存储",
+  "project_subdirection": "畸形字节流对抗编解码",
+  "description": "计量台架载荷往返二进制谱件编解码和复核工位",
+  "primary_interface": "中文 HTML 工位与 Python HTTP",
+  "modules": [
+    {
+      "id": "http",
+      "name": "本机请求",
+      "owns": "请求边界、连接额度和响应映射",
+      "paths": [
+        "loadreturn/server.py",
+        "loadreturn/request.py",
+        "loadreturn/http_reply.py",
+        "loadreturn/assets.py",
+        "loadreturn/operations.py",
+        "loadreturn/fault.py",
+        "loadreturn/limits.py"
+      ]
+    },
+    {
+      "id": "envelope",
+      "name": "外封",
+      "owns": "外封长度、原件边界和校验",
+      "paths": [
+        "loadreturn/cursor.py",
+        "loadreturn/envelope.py"
+      ]
+    },
+    {
+      "id": "representation",
+      "name": "编解码",
+      "owns": "周期块及双代读数的完整还原",
+      "paths": [
+        "loadreturn/blocks.py",
+        "loadreturn/codec.py",
+        "loadreturn/compact.py",
+        "loadreturn/plain.py"
+      ]
+    },
+    {
+      "id": "domain",
+      "name": "载荷记录",
+      "owns": "停稳条件、零载、方向读数和周期号",
+      "paths": [
+        "loadreturn/model.py",
+        "loadreturn/forms.py",
+        "loadreturn/rules.py"
+      ]
+    },
+    {
+      "id": "readback",
+      "name": "周期定位",
+      "owns": "真实周期号和连续窗口的存在性",
+      "paths": [
+        "loadreturn/cycles.py"
+      ]
+    },
+    {
+      "id": "analysis",
+      "name": "计量复核",
+      "owns": "回零与回差、共同载荷差值、限差裁决",
+      "paths": [
+        "loadreturn/statistics.py",
+        "loadreturn/overlay.py",
+        "loadreturn/qualification.py"
+      ]
+    },
+    {
+      "id": "artifact",
+      "name": "成品交接",
+      "owns": "截取与换版的整件复读和回执",
+      "paths": [
+        "loadreturn/transform.py",
+        "loadreturn/receipts.py"
+      ]
+    },
+    {
+      "id": "vault",
+      "name": "原件留证",
+      "owns": "发布、精确取回、损坏状态",
+      "paths": [
+        "loadreturn/vault.py"
+      ]
+    },
+    {
+      "id": "web",
+      "name": "浏览器工位",
+      "owns": "源表编辑、原件选取、原始档位曲线和交接",
+      "paths": [
+        "web/actions.js",
+        "web/chart.js",
+        "web/desk.js",
+        "web/index.html",
+        "web/style.css",
+        "web/views.js",
+        "web/wire.js"
+      ]
+    },
+    {
+      "id": "example",
+      "name": "合成源表",
+      "owns": "精确边界和可重复工作量",
+      "paths": [
+        "loadreturn/example_records.py",
+        "loadreturn/walkthrough.py"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "mint",
+      "name": "制谱",
+      "entry": "POST /loadreturn/api/mint",
+      "success": "源表生成可复读谱件",
+      "failure": "未知谱代或源表违规不能生成",
+      "module_ids": [
+        "http",
+        "domain",
+        "representation",
+        "envelope",
+        "artifact"
+      ],
+      "steps": [
+        "核对源表和代号",
+        "编码后从成品读取",
+        "返回完整谱件"
+      ],
+      "verification": "python3 -m loadreturn.walkthrough mint"
+    },
+    {
+      "id": "inspect",
+      "name": "核验",
+      "entry": "POST /loadreturn/api/inspect",
+      "success": "结构完整才给出原件和读数身份",
+      "failure": "完好外封下的内层截断被拒",
+      "module_ids": [
+        "http",
+        "envelope",
+        "representation",
+        "domain",
+        "analysis",
+        "artifact"
+      ],
+      "steps": [
+        "核对整件边界",
+        "读完所有周期",
+        "计算读数指纹和周期统计"
+      ],
+      "verification": "python3 -m loadreturn.walkthrough inspect"
+    },
+    {
+      "id": "read",
+      "name": "读周期",
+      "entry": "POST /loadreturn/api/read",
+      "success": "返回指定周期的双列原始档位",
+      "failure": "缺号无法以位置代替周期",
+      "module_ids": [
+        "http",
+        "representation",
+        "domain",
+        "readback",
+        "artifact"
+      ],
+      "steps": [
+        "解码原件",
+        "按实际周期号查询",
+        "交付原始档位"
+      ],
+      "verification": "python3 -m loadreturn.walkthrough read"
+    },
+    {
+      "id": "compare",
+      "name": "对读",
+      "entry": "POST /loadreturn/api/compare",
+      "success": "保留共同档上的方向差值",
+      "failure": "另一原件拒收时没有对读报告",
+      "module_ids": [
+        "http",
+        "representation",
+        "domain",
+        "readback",
+        "analysis"
+      ],
+      "steps": [
+        "双谱都通过后选同号周期",
+        "对齐真实共同载荷",
+        "给出两列差值"
+      ],
+      "verification": "python3 -m loadreturn.walkthrough compare"
+    },
+    {
+      "id": "trim",
+      "name": "截谱",
+      "entry": "POST /loadreturn/api/trim",
+      "success": "保留闭区间内所有原周期号",
+      "failure": "区间内缺号时整个操作失败",
+      "module_ids": [
+        "http",
+        "representation",
+        "domain",
+        "readback",
+        "artifact"
+      ],
+      "steps": [
+        "读取整件",
+        "确认范围内周期全部存在",
+        "复读截取输出"
+      ],
+      "verification": "python3 -m loadreturn.walkthrough trim"
+    },
+    {
+      "id": "transcode",
+      "name": "换版",
+      "entry": "POST /loadreturn/api/transcode",
+      "success": "读数身份一致且字节可复读",
+      "failure": "输入不全时无任何成品",
+      "module_ids": [
+        "http",
+        "envelope",
+        "representation",
+        "artifact"
+      ],
+      "steps": [
+        "核验来源全部读数",
+        "按目标代编码",
+        "复读成品"
+      ],
+      "verification": "python3 -m loadreturn.walkthrough transcode"
+    },
+    {
+      "id": "qualify",
+      "name": "限差",
+      "entry": "POST /loadreturn/api/qualify",
+      "success": "按每一实际周期统计回差与回零",
+      "failure": "刚超限的周期使整谱不通过",
+      "module_ids": [
+        "http",
+        "representation",
+        "domain",
+        "analysis",
+        "artifact"
+      ],
+      "steps": [
+        "还原全部档",
+        "计算最大差及零载方向差",
+        "逐项判读"
+      ],
+      "verification": "python3 -m loadreturn.walkthrough qualify"
+    },
+    {
+      "id": "stamp",
+      "name": "登记",
+      "entry": "POST /loadreturn/api/stamp",
+      "success": "原件只在完整复读之后可见",
+      "failure": "坏原件或存储拒绝不会出现已登记回执",
+      "module_ids": [
+        "http",
+        "representation",
+        "domain",
+        "artifact",
+        "vault"
+      ],
+      "steps": [
+        "核验并计算原件身份",
+        "先写私有完整文件",
+        "原子暴露原件"
+      ],
+      "verification": "python3 -m loadreturn.walkthrough stamp"
+    },
+    {
+      "id": "recall",
+      "name": "取回",
+      "entry": "POST /loadreturn/api/recall",
+      "success": "按原件 ID 精确复读原字节",
+      "failure": "不存在或损坏的原件不能下载",
+      "module_ids": [
+        "http",
+        "vault",
+        "representation",
+        "artifact"
+      ],
+      "steps": [
+        "以精确名字定位",
+        "重读并核对原件指纹",
+        "返回原字节"
+      ],
+      "verification": "python3 -m loadreturn.walkthrough recall"
+    },
+    {
+      "id": "catalog",
+      "name": "清单",
+      "entry": "POST /loadreturn/api/catalog",
+      "success": "列出原件和可复读状态",
+      "failure": "拒绝无关字段，坏存量标明不可用",
+      "module_ids": [
+        "http",
+        "vault",
+        "representation",
+        "artifact"
+      ],
+      "steps": [
+        "按受控窗口取候选",
+        "逐件复读",
+        "交付状态"
+      ],
+      "verification": "python3 -m loadreturn.walkthrough catalog"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "policy_rules",
+      "versioning_audit",
+      "capacity",
+      "error_propagation",
+      "export_freeze",
+      "resource_lifecycle",
+      "idempotency",
+      "concurrency",
+      "snapshot_consistency",
+      "recovery_rollback"
+    ],
+    "mechanism_details": {
+      "policy_rules": "载荷递增、量程与限差边界",
+      "versioning_audit": "两代可确定复读及原件与读数身份",
+      "capacity": "活动连接、请求、整件和逐档额度",
+      "error_propagation": "内外层拒收至 HTTP 与浏览器",
+      "export_freeze": "完整选段换版后复读",
+      "resource_lifecycle": "临时落盘、同步和发布",
+      "idempotency": "重复及并行登记同一原件复读",
+      "concurrency": "同一目录的原件发布由原子硬链接裁决",
+      "snapshot_consistency": "全件核验结果作为分析输入",
+      "recovery_rollback": "重启后经指纹复读，失败回收临时文件"
+    }
+  }
+}

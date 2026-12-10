@@ -1,0 +1,54 @@
+{
+  "language": "Python",
+  "project_shape": "fullstack",
+  "source_extensions": [
+    ".py",
+    ".html",
+    ".css",
+    ".js"
+  ],
+  "build_command": "python3 -m compileall -q loadreturn",
+  "testing": "deferred",
+  "workflow_checks": [
+    {
+      "workflow_id": "mint",
+      "command": "python3 -m loadreturn.walkthrough mint"
+    },
+    {
+      "workflow_id": "inspect",
+      "command": "python3 -m loadreturn.walkthrough inspect"
+    },
+    {
+      "workflow_id": "read",
+      "command": "python3 -m loadreturn.walkthrough read"
+    },
+    {
+      "workflow_id": "compare",
+      "command": "python3 -m loadreturn.walkthrough compare"
+    },
+    {
+      "workflow_id": "trim",
+      "command": "python3 -m loadreturn.walkthrough trim"
+    },
+    {
+      "workflow_id": "transcode",
+      "command": "python3 -m loadreturn.walkthrough transcode"
+    },
+    {
+      "workflow_id": "qualify",
+      "command": "python3 -m loadreturn.walkthrough qualify"
+    },
+    {
+      "workflow_id": "stamp",
+      "command": "python3 -m loadreturn.walkthrough stamp"
+    },
+    {
+      "workflow_id": "recall",
+      "command": "python3 -m loadreturn.walkthrough recall"
+    },
+    {
+      "workflow_id": "catalog",
+      "command": "python3 -m loadreturn.walkthrough catalog"
+    }
+  ]
+}

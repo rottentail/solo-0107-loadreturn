@@ -1,0 +1,2440 @@
+{
+  "task_source_schema_version": 1,
+  "cc_feedback_profile": "cc-feedback-2611",
+  "project_domain": "系统与存储",
+  "project_subdirection": "畸形字节流对抗编解码",
+  "supported_task_types": [
+    "功能开发",
+    "功能优化",
+    "依赖升级与迁移",
+    "质量保障",
+    "部署运维"
+  ],
+  "type_coverage": {
+    "功能开发": {
+      "status": "supported",
+      "reason": "完整谱、可复读成品、周期配对规则能承接独立新交付",
+      "source_anchors": [
+        "loadreturn/codec.py",
+        "loadreturn/cycles.py",
+        "loadreturn/transform.py",
+        "loadreturn/overlay.py"
+      ]
+    },
+    "Bugfix": {
+      "status": "no_verified_defect",
+      "reason": "完成规格核验后没有已验证且符合准入的存量缺陷",
+      "source_anchors": [
+        "loadreturn/codec.py",
+        "loadreturn/walkthrough.py"
+      ]
+    },
+    "代码重构": {
+      "status": "unsupported",
+      "reason": "编解码与应用规则已分离，未选到由实际验收要求支撑的独立困难级重构",
+      "source_anchors": [
+        "loadreturn/codec.py",
+        "loadreturn/blocks.py",
+        "loadreturn/operations.py"
+      ]
+    },
+    "功能优化": {
+      "status": "supported",
+      "reason": "对读、连续选段、限差已有可复核运行入口",
+      "source_anchors": [
+        "loadreturn/overlay.py",
+        "loadreturn/transform.py",
+        "loadreturn/qualification.py"
+      ]
+    },
+    "依赖升级与迁移": {
+      "status": "supported",
+      "reason": "原件及读数身份分离，文件留证有跨重启取回与坏存量诊断边界，可支撑迁移验证",
+      "source_anchors": [
+        "loadreturn/vault.py",
+        "loadreturn/receipts.py",
+        "loadreturn/codec.py"
+      ]
+    },
+    "质量保障": {
+      "status": "supported",
+      "reason": "有两代规范读数、位流拒收及持久可见性的独立结果",
+      "source_anchors": [
+        "loadreturn/compact.py",
+        "loadreturn/envelope.py",
+        "loadreturn/operations.py",
+        "loadreturn/vault.py"
+      ]
+    },
+    "项目维护": {
+      "status": "unsupported",
+      "reason": "基线由标准库构建，示例和协议说明已提供，未核实独立维护结果",
+      "source_anchors": [
+        "loadreturn/example_records.py",
+        "loadreturn/walkthrough.py"
+      ]
+    },
+    "技术讨论": {
+      "status": "unsupported",
+      "reason": "没有等待选择的合同或工具依赖，已选三道其它类型有可运行主交付",
+      "source_anchors": [
+        "loadreturn/codec.py",
+        "loadreturn/vault.py"
+      ]
+    },
+    "问题排查与诊断": {
+      "status": "unsupported",
+      "reason": "发布路径的预期拒收均可对照，未观察到待解释的工程异常",
+      "source_anchors": [
+        "loadreturn/fault.py",
+        "loadreturn/request.py",
+        "loadreturn/vault.py"
+      ]
+    },
+    "部署运维": {
+      "status": "supported",
+      "reason": "现有工位可指定独立持久目录，安装接件仍需跨发布与重启边界",
+      "source_anchors": [
+        "loadreturn/server.py",
+        "loadreturn/vault.py",
+        "loadreturn/operations.py"
+      ]
+    },
+    "泛Agent需求": {
+      "status": "unsupported",
+      "reason": "仓库内已有完整原件流程，未发现必须由独立外部 Agent 编排的计量交接",
+      "source_anchors": [
+        "loadreturn/operations.py",
+        "loadreturn/walkthrough.py"
+      ]
+    }
+  },
+  "prompt_contract": {
+    "schema_version": 1,
+    "mode": "integrated",
+    "baseline_tier": "deep-task-ready",
+    "generation_scope": {
+      "mode": "all_supported"
+    },
+    "maximum_project_prompts": 10,
+    "minimum_active_prompts": {
+      "功能开发": 4,
+      "功能优化": 3,
+      "依赖升级与迁移": 1,
+      "质量保障": 1,
+      "部署运维": 1
+    },
+    "minimum_anchors": {
+      "功能开发": 15,
+      "功能优化": 15,
+      "依赖升级与迁移": 15,
+      "质量保障": 15,
+      "部署运维": 15
+    },
+    "capacity_floor": {
+      "modules": 8,
+      "workflows": 10,
+      "mechanisms": 8,
+      "entities": 8,
+      "state_machines": 5,
+      "extension_seams": 12,
+      "tension_points": 10
+    }
+  },
+  "entities": [
+    {
+      "id": "source_table",
+      "label": "载荷源表",
+      "relations": [
+        "source_table.forms.record"
+      ],
+      "invariants": [
+        "方向列与载荷列一一对应"
+      ]
+    },
+    {
+      "id": "envelope",
+      "label": "谱件外封",
+      "relations": [
+        "envelope.contains.cycle_block"
+      ],
+      "invariants": [
+        "整件长度和 CRC32 必须正确"
+      ]
+    },
+    {
+      "id": "record",
+      "label": "载荷规范记录",
+      "relations": [
+        "record.contains.cycle"
+      ],
+      "invariants": [
+        "同台架及统一停稳时间"
+      ]
+    },
+    {
+      "id": "cycle",
+      "label": "周期",
+      "relations": [
+        "cycle.has.paired_point"
+      ],
+      "invariants": [
+        "正周期号严格递增，可留空缺"
+      ]
+    },
+    {
+      "id": "paired_point",
+      "label": "方向配对档位",
+      "relations": [
+        "paired_point.at.load"
+      ],
+      "invariants": [
+        "零载开始，每档唯一且严格上升"
+      ]
+    },
+    {
+      "id": "reading_representation",
+      "label": "字节表示",
+      "relations": [
+        "reading_representation.encodes.paired_point"
+      ],
+      "invariants": [
+        "同档两向有符号读数与短差可复核"
+      ]
+    },
+    {
+      "id": "verdict",
+      "label": "限差裁决",
+      "relations": [
+        "verdict.assesses.record"
+      ],
+      "invariants": [
+        "等于上限通过"
+      ]
+    },
+    {
+      "id": "comparison",
+      "label": "两谱读数对照",
+      "relations": [
+        "comparison.uses.cycle"
+      ],
+      "invariants": [
+        "只比较真实共同档"
+      ]
+    },
+    {
+      "id": "receipt",
+      "label": "留证回执",
+      "relations": [
+        "receipt.references.envelope"
+      ],
+      "invariants": [
+        "精确原件和规范读数有独立指纹"
+      ]
+    },
+    {
+      "id": "original",
+      "label": "留存原件",
+      "relations": [
+        "original.backed_by.receipt"
+      ],
+      "invariants": [
+        "存量取回重新验证指纹"
+      ]
+    }
+  ],
+  "state_machines": [
+    {
+      "subject": "谱件核验",
+      "states": [
+        "received",
+        "outer_ok",
+        "verified",
+        "rejected"
+      ],
+      "transitions": [
+        "received->outer_ok",
+        "received->rejected",
+        "outer_ok->verified",
+        "outer_ok->rejected"
+      ],
+      "invariants": [
+        "只有 verified 可公开读数"
+      ]
+    },
+    {
+      "subject": "制件",
+      "states": [
+        "source",
+        "encoded",
+        "readback",
+        "rejected"
+      ],
+      "transitions": [
+        "source->encoded",
+        "source->rejected",
+        "encoded->readback",
+        "encoded->rejected"
+      ],
+      "invariants": [
+        "完整成品必须复读"
+      ]
+    },
+    {
+      "subject": "限差检查",
+      "states": [
+        "decoded",
+        "within",
+        "outside"
+      ],
+      "transitions": [
+        "decoded->within",
+        "decoded->outside"
+      ],
+      "invariants": [
+        "坏字节不能进入限差判读"
+      ]
+    },
+    {
+      "subject": "留证发布",
+      "states": [
+        "verified",
+        "staging",
+        "published",
+        "reused",
+        "failed"
+      ],
+      "transitions": [
+        "verified->staging",
+        "staging->published",
+        "staging->reused",
+        "staging->failed"
+      ],
+      "invariants": [
+        "完整原件发布与重复登记以目标文件为准"
+      ]
+    },
+    {
+      "subject": "留证取回",
+      "states": [
+        "requested",
+        "missing",
+        "present",
+        "recalled",
+        "unavailable"
+      ],
+      "transitions": [
+        "requested->missing",
+        "requested->present",
+        "present->recalled",
+        "present->unavailable"
+      ],
+      "invariants": [
+        "已存在仍须经身份和格式核对"
+      ]
+    }
+  ],
+  "capability_families": [
+    {
+      "family": "制谱源表",
+      "occupied_by": [
+        "mint"
+      ],
+      "available": true
+    },
+    {
+      "family": "外封完整性",
+      "occupied_by": [
+        "inspect"
+      ],
+      "available": true
+    },
+    {
+      "family": "双代读数",
+      "occupied_by": [
+        "transcode"
+      ],
+      "available": true
+    },
+    {
+      "family": "确定周期号",
+      "occupied_by": [
+        "read"
+      ],
+      "available": true
+    },
+    {
+      "family": "两谱档位",
+      "occupied_by": [
+        "compare"
+      ],
+      "available": true
+    },
+    {
+      "family": "零载观测",
+      "occupied_by": [
+        "qualify"
+      ],
+      "available": true
+    },
+    {
+      "family": "最大偏移档",
+      "occupied_by": [
+        "qualify"
+      ],
+      "available": true
+    },
+    {
+      "family": "完整周期截取",
+      "occupied_by": [
+        "trim"
+      ],
+      "available": true
+    },
+    {
+      "family": "成品复读",
+      "occupied_by": [
+        "transcode"
+      ],
+      "available": true
+    },
+    {
+      "family": "不可变原件",
+      "occupied_by": [
+        "stamp"
+      ],
+      "available": true
+    },
+    {
+      "family": "可读取证据",
+      "occupied_by": [
+        "recall"
+      ],
+      "available": true
+    },
+    {
+      "family": "可见检测",
+      "occupied_by": [
+        "catalog"
+      ],
+      "available": true
+    },
+    {
+      "family": "固定规模接收",
+      "occupied_by": [
+        "inspect"
+      ],
+      "available": true
+    },
+    {
+      "family": "周期块边界",
+      "occupied_by": [
+        "inspect"
+      ],
+      "available": true
+    },
+    {
+      "family": "量测条件",
+      "occupied_by": [
+        "compare"
+      ],
+      "available": true
+    }
+  ],
+  "extension_seams": [
+    {
+      "id": "source",
+      "anchor": "loadreturn/forms.py",
+      "entry": "POST /loadreturn/api/mint",
+      "distinct_outcome": "方向和停稳信息在源表校验后可用于制谱",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "outer",
+      "anchor": "loadreturn/envelope.py",
+      "entry": "POST /loadreturn/api/inspect",
+      "distinct_outcome": "外封和内层状态可独立观测",
+      "mechanism": "error_propagation"
+    },
+    {
+      "id": "edition",
+      "anchor": "loadreturn/codec.py",
+      "entry": "POST /loadreturn/api/transcode",
+      "distinct_outcome": "同义原件可跨版本复读",
+      "mechanism": "versioning_audit"
+    },
+    {
+      "id": "cycle",
+      "anchor": "loadreturn/cycles.py",
+      "entry": "POST /loadreturn/api/read",
+      "distinct_outcome": "返回实际编号的全部有向档位",
+      "mechanism": "snapshot_consistency"
+    },
+    {
+      "id": "grid",
+      "anchor": "loadreturn/overlay.py",
+      "entry": "POST /loadreturn/api/compare",
+      "distinct_outcome": "同一档上的加载差和卸载差分别可见",
+      "mechanism": "snapshot_consistency"
+    },
+    {
+      "id": "zero",
+      "anchor": "loadreturn/statistics.py",
+      "entry": "POST /loadreturn/api/qualify",
+      "distinct_outcome": "回零差作为独立裁决可观察",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "peak",
+      "anchor": "loadreturn/statistics.py",
+      "entry": "POST /loadreturn/api/qualify",
+      "distinct_outcome": "周期极值所在档和超限可复核",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "window",
+      "anchor": "loadreturn/transform.py",
+      "entry": "POST /loadreturn/api/trim",
+      "distinct_outcome": "闭区间缺号阻断成品",
+      "mechanism": "export_freeze"
+    },
+    {
+      "id": "artifact",
+      "anchor": "loadreturn/transform.py",
+      "entry": "POST /loadreturn/api/transcode",
+      "distinct_outcome": "换版结果同时暴露双重身份",
+      "mechanism": "export_freeze"
+    },
+    {
+      "id": "stamp",
+      "anchor": "loadreturn/vault.py",
+      "entry": "POST /loadreturn/api/stamp",
+      "distinct_outcome": "写入和重投可精确归于同一身份",
+      "mechanism": "idempotency"
+    },
+    {
+      "id": "recall",
+      "anchor": "loadreturn/vault.py",
+      "entry": "POST /loadreturn/api/recall",
+      "distinct_outcome": "同名坏原件返回不可用",
+      "mechanism": "recovery_rollback"
+    },
+    {
+      "id": "list",
+      "anchor": "loadreturn/vault.py",
+      "entry": "POST /loadreturn/api/catalog",
+      "distinct_outcome": "原件库可见项带实际复读状态",
+      "mechanism": "capacity"
+    },
+    {
+      "id": "limit",
+      "anchor": "loadreturn/server.py",
+      "entry": "POST /loadreturn/api/inspect",
+      "distinct_outcome": "正文与原件额度各自有限",
+      "mechanism": "capacity"
+    },
+    {
+      "id": "phase",
+      "anchor": "loadreturn/blocks.py",
+      "entry": "POST /loadreturn/api/inspect",
+      "distinct_outcome": "外封通过后仍核对周期区域消费",
+      "mechanism": "error_propagation"
+    },
+    {
+      "id": "fixture",
+      "anchor": "loadreturn/overlay.py",
+      "entry": "POST /loadreturn/api/compare",
+      "distinct_outcome": "不同停稳或台架使结果无效",
+      "mechanism": "policy_rules"
+    }
+  ],
+  "tension_points": [
+    {
+      "workflow_id": "mint",
+      "description": "原样与短差表示可不同，规范记录不变",
+      "observable_failure": "同一档被换成近似值"
+    },
+    {
+      "workflow_id": "inspect",
+      "description": "完整外封只是必要条件",
+      "observable_failure": "内层未结束仍获得读数身份"
+    },
+    {
+      "workflow_id": "read",
+      "description": "稀疏编号与连续数组下标不同",
+      "observable_failure": "显示下一个周期的读数"
+    },
+    {
+      "workflow_id": "compare",
+      "description": "重叠网格与同谱身份分离",
+      "observable_failure": "把不同档位当成相同载荷"
+    },
+    {
+      "workflow_id": "trim",
+      "description": "可合法持有缺号原谱与要求连续截取同时成立",
+      "observable_failure": "缺号被悄悄抹去"
+    },
+    {
+      "workflow_id": "transcode",
+      "description": "原件身份与跨代读数身份不同",
+      "observable_failure": "用原件摘要断言同义"
+    },
+    {
+      "workflow_id": "qualify",
+      "description": "计算失败和合法却超差是两件事",
+      "observable_failure": "把坏谱归入测量超差"
+    },
+    {
+      "workflow_id": "stamp",
+      "description": "同义跨代仍是不同待留存原件",
+      "observable_failure": "收到回执时目录里只有半份字节"
+    },
+    {
+      "workflow_id": "recall",
+      "description": "存在同名存量与真能复读分离",
+      "observable_failure": "错名或损坏字节被转交"
+    },
+    {
+      "workflow_id": "catalog",
+      "description": "名单可见与原件可用不同",
+      "observable_failure": "目录中的坏谱被算作已核验"
+    }
+  ],
+  "prompt_anchors": [
+    {
+      "id": "功能开发-source",
+      "task_type": "功能开发",
+      "capability_family": "制谱源表",
+      "subject": "完整源表 / 制谱源表",
+      "state": "提交制谱",
+      "invariant": "台架条件与方向档整数约束同时成立",
+      "observable": "方向和停稳信息在源表校验后可用于制谱。两代成品在工位复读",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/forms.py",
+        "loadreturn/rules.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/forms.py",
+          "loadreturn/rules.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "mint"
+      ],
+      "extension_seam_id": "source"
+    },
+    {
+      "id": "功能开发-outer",
+      "task_type": "功能开发",
+      "capability_family": "外封完整性",
+      "subject": "字节原件 / 外封完整性",
+      "state": "外封已读",
+      "invariant": "整谱及周期内容要完整结束",
+      "observable": "外封和内层状态可独立观测。坏内层无原件身份",
+      "primary_mechanism": "error_propagation",
+      "source_anchors": [
+        "loadreturn/envelope.py",
+        "loadreturn/cursor.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/envelope.py",
+          "loadreturn/cursor.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "inspect"
+      ],
+      "extension_seam_id": "outer"
+    },
+    {
+      "id": "功能开发-edition",
+      "task_type": "功能开发",
+      "capability_family": "双代读数",
+      "subject": "目标谱代 / 双代读数",
+      "state": "已确定来源",
+      "invariant": "两个谱代表示同一组双向刻度",
+      "observable": "同义原件可跨版本复读。返回同读数摘要和不同原件",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "loadreturn/codec.py",
+        "loadreturn/compact.py",
+        "loadreturn/plain.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/codec.py",
+          "loadreturn/compact.py",
+          "loadreturn/plain.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "transcode"
+      ],
+      "extension_seam_id": "edition"
+    },
+    {
+      "id": "功能开发-cycle",
+      "task_type": "功能开发",
+      "capability_family": "确定周期号",
+      "subject": "周期号 / 确定周期号",
+      "state": "用户选读",
+      "invariant": "按实际周期号从完整谱读取",
+      "observable": "返回实际编号的全部有向档位。按周期返回完整档位",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "loadreturn/cycles.py",
+        "loadreturn/operations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/cycles.py",
+          "loadreturn/operations.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "read"
+      ],
+      "extension_seam_id": "cycle"
+    },
+    {
+      "id": "功能开发-grid",
+      "task_type": "功能开发",
+      "capability_family": "两谱档位",
+      "subject": "两谱对读 / 两谱档位",
+      "state": "台架条件一致",
+      "invariant": "同档两向差保留方向",
+      "observable": "同一档上的加载差和卸载差分别可见。对照错口径拒绝",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "loadreturn/overlay.py",
+        "loadreturn/cycles.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/overlay.py",
+          "loadreturn/cycles.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "compare"
+      ],
+      "extension_seam_id": "grid"
+    },
+    {
+      "id": "功能开发-zero",
+      "task_type": "功能开发",
+      "capability_family": "零载观测",
+      "subject": "全谱限差 / 零载观测",
+      "state": "已完成解码",
+      "invariant": "一个周期超界影响整件判断",
+      "observable": "回零差作为独立裁决可观察。超界返回具体原因",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/statistics.py",
+        "loadreturn/qualification.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/statistics.py",
+          "loadreturn/qualification.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "qualify"
+      ],
+      "extension_seam_id": "zero"
+    },
+    {
+      "id": "功能开发-peak",
+      "task_type": "功能开发",
+      "capability_family": "最大偏移档",
+      "subject": "全谱限差 / 最大偏移档",
+      "state": "已完成解码",
+      "invariant": "一个周期超界影响整件判断",
+      "observable": "周期极值所在档和超限可复核。超界返回具体原因",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/statistics.py",
+        "loadreturn/qualification.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/statistics.py",
+          "loadreturn/qualification.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "qualify"
+      ],
+      "extension_seam_id": "peak"
+    },
+    {
+      "id": "功能开发-window",
+      "task_type": "功能开发",
+      "capability_family": "完整周期截取",
+      "subject": "截谱窗口 / 完整周期截取",
+      "state": "范围已选",
+      "invariant": "完整闭区间保留原周期身份",
+      "observable": "闭区间缺号阻断成品。缺号不生成下载",
+      "primary_mechanism": "export_freeze",
+      "source_anchors": [
+        "loadreturn/transform.py",
+        "loadreturn/cycles.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/transform.py",
+          "loadreturn/cycles.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "trim"
+      ],
+      "extension_seam_id": "window"
+    },
+    {
+      "id": "功能开发-artifact",
+      "task_type": "功能开发",
+      "capability_family": "成品复读",
+      "subject": "目标谱代 / 成品复读",
+      "state": "已确定来源",
+      "invariant": "两个谱代表示同一组双向刻度",
+      "observable": "换版结果同时暴露双重身份。返回同读数摘要和不同原件",
+      "primary_mechanism": "export_freeze",
+      "source_anchors": [
+        "loadreturn/transform.py",
+        "loadreturn/receipts.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/transform.py",
+          "loadreturn/receipts.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "transcode"
+      ],
+      "extension_seam_id": "artifact"
+    },
+    {
+      "id": "功能开发-stamp",
+      "task_type": "功能开发",
+      "capability_family": "不可变原件",
+      "subject": "原件发布 / 不可变原件",
+      "state": "等待留证",
+      "invariant": "完整字节原子可见",
+      "observable": "写入和重投可精确归于同一身份。同字节重投只有一件",
+      "primary_mechanism": "idempotency",
+      "source_anchors": [
+        "loadreturn/vault.py",
+        "loadreturn/receipts.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/vault.py",
+          "loadreturn/receipts.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "stamp"
+      ],
+      "extension_seam_id": "stamp"
+    },
+    {
+      "id": "功能开发-recall",
+      "task_type": "功能开发",
+      "capability_family": "可读取证据",
+      "subject": "存量原件 / 可读取证据",
+      "state": "用户取回",
+      "invariant": "名称不能替代字节校验",
+      "observable": "同名坏原件返回不可用。坏存量不提供下载",
+      "primary_mechanism": "recovery_rollback",
+      "source_anchors": [
+        "loadreturn/vault.py",
+        "loadreturn/codec.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/vault.py",
+          "loadreturn/codec.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "recall"
+      ],
+      "extension_seam_id": "recall"
+    },
+    {
+      "id": "功能开发-list",
+      "task_type": "功能开发",
+      "capability_family": "可见检测",
+      "subject": "清单证据 / 可见检测",
+      "state": "目录可读",
+      "invariant": "目录候选与复读状态分开",
+      "observable": "原件库可见项带实际复读状态。逐候选报告实际可用性",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "loadreturn/vault.py",
+        "loadreturn/operations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/vault.py",
+          "loadreturn/operations.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "catalog"
+      ],
+      "extension_seam_id": "list"
+    },
+    {
+      "id": "功能开发-limit",
+      "task_type": "功能开发",
+      "capability_family": "固定规模接收",
+      "subject": "字节原件 / 固定规模接收",
+      "state": "外封已读",
+      "invariant": "整谱及周期内容要完整结束",
+      "observable": "正文与原件额度各自有限。坏内层无原件身份",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "loadreturn/server.py",
+        "loadreturn/request.py",
+        "loadreturn/limits.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/server.py",
+          "loadreturn/request.py",
+          "loadreturn/limits.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "inspect"
+      ],
+      "extension_seam_id": "limit"
+    },
+    {
+      "id": "功能开发-phase",
+      "task_type": "功能开发",
+      "capability_family": "周期块边界",
+      "subject": "字节原件 / 周期块边界",
+      "state": "外封已读",
+      "invariant": "整谱及周期内容要完整结束",
+      "observable": "外封通过后仍核对周期区域消费。坏内层无原件身份",
+      "primary_mechanism": "error_propagation",
+      "source_anchors": [
+        "loadreturn/blocks.py",
+        "loadreturn/cursor.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/blocks.py",
+          "loadreturn/cursor.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "inspect"
+      ],
+      "extension_seam_id": "phase"
+    },
+    {
+      "id": "功能开发-fixture",
+      "task_type": "功能开发",
+      "capability_family": "量测条件",
+      "subject": "两谱对读 / 量测条件",
+      "state": "台架条件一致",
+      "invariant": "同档两向差保留方向",
+      "observable": "不同停稳或台架使结果无效。对照错口径拒绝",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/overlay.py",
+        "loadreturn/model.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/overlay.py",
+          "loadreturn/model.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "compare"
+      ],
+      "extension_seam_id": "fixture"
+    },
+    {
+      "id": "功能优化-source",
+      "task_type": "功能优化",
+      "capability_family": "制谱源表",
+      "subject": "完整源表 / 制谱源表",
+      "state": "提交制谱",
+      "invariant": "台架条件与方向档整数约束同时成立",
+      "observable": "方向和停稳信息在源表校验后可用于制谱。两代成品在工位复读",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/forms.py",
+        "loadreturn/rules.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/forms.py",
+          "loadreturn/rules.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "mint"
+      ]
+    },
+    {
+      "id": "功能优化-outer",
+      "task_type": "功能优化",
+      "capability_family": "外封完整性",
+      "subject": "字节原件 / 外封完整性",
+      "state": "外封已读",
+      "invariant": "整谱及周期内容要完整结束",
+      "observable": "外封和内层状态可独立观测。坏内层无原件身份",
+      "primary_mechanism": "error_propagation",
+      "source_anchors": [
+        "loadreturn/envelope.py",
+        "loadreturn/cursor.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/envelope.py",
+          "loadreturn/cursor.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "inspect"
+      ]
+    },
+    {
+      "id": "功能优化-edition",
+      "task_type": "功能优化",
+      "capability_family": "双代读数",
+      "subject": "目标谱代 / 双代读数",
+      "state": "已确定来源",
+      "invariant": "两个谱代表示同一组双向刻度",
+      "observable": "同义原件可跨版本复读。返回同读数摘要和不同原件",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "loadreturn/codec.py",
+        "loadreturn/compact.py",
+        "loadreturn/plain.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/codec.py",
+          "loadreturn/compact.py",
+          "loadreturn/plain.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "transcode"
+      ]
+    },
+    {
+      "id": "功能优化-cycle",
+      "task_type": "功能优化",
+      "capability_family": "确定周期号",
+      "subject": "周期号 / 确定周期号",
+      "state": "用户选读",
+      "invariant": "按实际周期号从完整谱读取",
+      "observable": "返回实际编号的全部有向档位。按周期返回完整档位",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "loadreturn/cycles.py",
+        "loadreturn/operations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/cycles.py",
+          "loadreturn/operations.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "read"
+      ]
+    },
+    {
+      "id": "功能优化-grid",
+      "task_type": "功能优化",
+      "capability_family": "两谱档位",
+      "subject": "两谱对读 / 两谱档位",
+      "state": "台架条件一致",
+      "invariant": "同档两向差保留方向",
+      "observable": "同一档上的加载差和卸载差分别可见。对照错口径拒绝",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "loadreturn/overlay.py",
+        "loadreturn/cycles.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/overlay.py",
+          "loadreturn/cycles.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "compare"
+      ]
+    },
+    {
+      "id": "功能优化-zero",
+      "task_type": "功能优化",
+      "capability_family": "零载观测",
+      "subject": "全谱限差 / 零载观测",
+      "state": "已完成解码",
+      "invariant": "一个周期超界影响整件判断",
+      "observable": "回零差作为独立裁决可观察。超界返回具体原因",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/statistics.py",
+        "loadreturn/qualification.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/statistics.py",
+          "loadreturn/qualification.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "qualify"
+      ]
+    },
+    {
+      "id": "功能优化-peak",
+      "task_type": "功能优化",
+      "capability_family": "最大偏移档",
+      "subject": "全谱限差 / 最大偏移档",
+      "state": "已完成解码",
+      "invariant": "一个周期超界影响整件判断",
+      "observable": "周期极值所在档和超限可复核。超界返回具体原因",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/statistics.py",
+        "loadreturn/qualification.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/statistics.py",
+          "loadreturn/qualification.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "qualify"
+      ]
+    },
+    {
+      "id": "功能优化-window",
+      "task_type": "功能优化",
+      "capability_family": "完整周期截取",
+      "subject": "截谱窗口 / 完整周期截取",
+      "state": "范围已选",
+      "invariant": "完整闭区间保留原周期身份",
+      "observable": "闭区间缺号阻断成品。缺号不生成下载",
+      "primary_mechanism": "export_freeze",
+      "source_anchors": [
+        "loadreturn/transform.py",
+        "loadreturn/cycles.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/transform.py",
+          "loadreturn/cycles.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "trim"
+      ]
+    },
+    {
+      "id": "功能优化-artifact",
+      "task_type": "功能优化",
+      "capability_family": "成品复读",
+      "subject": "目标谱代 / 成品复读",
+      "state": "已确定来源",
+      "invariant": "两个谱代表示同一组双向刻度",
+      "observable": "换版结果同时暴露双重身份。返回同读数摘要和不同原件",
+      "primary_mechanism": "export_freeze",
+      "source_anchors": [
+        "loadreturn/transform.py",
+        "loadreturn/receipts.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/transform.py",
+          "loadreturn/receipts.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "transcode"
+      ]
+    },
+    {
+      "id": "功能优化-stamp",
+      "task_type": "功能优化",
+      "capability_family": "不可变原件",
+      "subject": "原件发布 / 不可变原件",
+      "state": "等待留证",
+      "invariant": "完整字节原子可见",
+      "observable": "写入和重投可精确归于同一身份。同字节重投只有一件",
+      "primary_mechanism": "idempotency",
+      "source_anchors": [
+        "loadreturn/vault.py",
+        "loadreturn/receipts.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/vault.py",
+          "loadreturn/receipts.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "stamp"
+      ]
+    },
+    {
+      "id": "功能优化-recall",
+      "task_type": "功能优化",
+      "capability_family": "可读取证据",
+      "subject": "存量原件 / 可读取证据",
+      "state": "用户取回",
+      "invariant": "名称不能替代字节校验",
+      "observable": "同名坏原件返回不可用。坏存量不提供下载",
+      "primary_mechanism": "recovery_rollback",
+      "source_anchors": [
+        "loadreturn/vault.py",
+        "loadreturn/codec.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/vault.py",
+          "loadreturn/codec.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "recall"
+      ]
+    },
+    {
+      "id": "功能优化-list",
+      "task_type": "功能优化",
+      "capability_family": "可见检测",
+      "subject": "清单证据 / 可见检测",
+      "state": "目录可读",
+      "invariant": "目录候选与复读状态分开",
+      "observable": "原件库可见项带实际复读状态。逐候选报告实际可用性",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "loadreturn/vault.py",
+        "loadreturn/operations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/vault.py",
+          "loadreturn/operations.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "catalog"
+      ]
+    },
+    {
+      "id": "功能优化-limit",
+      "task_type": "功能优化",
+      "capability_family": "固定规模接收",
+      "subject": "字节原件 / 固定规模接收",
+      "state": "外封已读",
+      "invariant": "整谱及周期内容要完整结束",
+      "observable": "正文与原件额度各自有限。坏内层无原件身份",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "loadreturn/server.py",
+        "loadreturn/request.py",
+        "loadreturn/limits.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/server.py",
+          "loadreturn/request.py",
+          "loadreturn/limits.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "inspect"
+      ]
+    },
+    {
+      "id": "功能优化-phase",
+      "task_type": "功能优化",
+      "capability_family": "周期块边界",
+      "subject": "字节原件 / 周期块边界",
+      "state": "外封已读",
+      "invariant": "整谱及周期内容要完整结束",
+      "observable": "外封通过后仍核对周期区域消费。坏内层无原件身份",
+      "primary_mechanism": "error_propagation",
+      "source_anchors": [
+        "loadreturn/blocks.py",
+        "loadreturn/cursor.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/blocks.py",
+          "loadreturn/cursor.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "inspect"
+      ]
+    },
+    {
+      "id": "功能优化-fixture",
+      "task_type": "功能优化",
+      "capability_family": "量测条件",
+      "subject": "两谱对读 / 量测条件",
+      "state": "台架条件一致",
+      "invariant": "同档两向差保留方向",
+      "observable": "不同停稳或台架使结果无效。对照错口径拒绝",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/overlay.py",
+        "loadreturn/model.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/overlay.py",
+          "loadreturn/model.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "compare"
+      ]
+    },
+    {
+      "id": "依赖升级与迁移-source",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "制谱源表",
+      "subject": "完整源表 / 制谱源表",
+      "state": "提交制谱",
+      "invariant": "台架条件与方向档整数约束同时成立",
+      "observable": "方向和停稳信息在源表校验后可用于制谱。两代成品在工位复读",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/forms.py",
+        "loadreturn/rules.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/forms.py",
+          "loadreturn/rules.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "mint"
+      ]
+    },
+    {
+      "id": "依赖升级与迁移-outer",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "外封完整性",
+      "subject": "字节原件 / 外封完整性",
+      "state": "外封已读",
+      "invariant": "整谱及周期内容要完整结束",
+      "observable": "外封和内层状态可独立观测。坏内层无原件身份",
+      "primary_mechanism": "error_propagation",
+      "source_anchors": [
+        "loadreturn/envelope.py",
+        "loadreturn/cursor.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/envelope.py",
+          "loadreturn/cursor.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "inspect"
+      ]
+    },
+    {
+      "id": "依赖升级与迁移-edition",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "双代读数",
+      "subject": "目标谱代 / 双代读数",
+      "state": "已确定来源",
+      "invariant": "两个谱代表示同一组双向刻度",
+      "observable": "同义原件可跨版本复读。返回同读数摘要和不同原件",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "loadreturn/codec.py",
+        "loadreturn/compact.py",
+        "loadreturn/plain.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/codec.py",
+          "loadreturn/compact.py",
+          "loadreturn/plain.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "transcode"
+      ]
+    },
+    {
+      "id": "依赖升级与迁移-cycle",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "确定周期号",
+      "subject": "周期号 / 确定周期号",
+      "state": "用户选读",
+      "invariant": "按实际周期号从完整谱读取",
+      "observable": "返回实际编号的全部有向档位。按周期返回完整档位",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "loadreturn/cycles.py",
+        "loadreturn/operations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/cycles.py",
+          "loadreturn/operations.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "read"
+      ]
+    },
+    {
+      "id": "依赖升级与迁移-grid",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "两谱档位",
+      "subject": "两谱对读 / 两谱档位",
+      "state": "台架条件一致",
+      "invariant": "同档两向差保留方向",
+      "observable": "同一档上的加载差和卸载差分别可见。对照错口径拒绝",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "loadreturn/overlay.py",
+        "loadreturn/cycles.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/overlay.py",
+          "loadreturn/cycles.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "compare"
+      ]
+    },
+    {
+      "id": "依赖升级与迁移-zero",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "零载观测",
+      "subject": "全谱限差 / 零载观测",
+      "state": "已完成解码",
+      "invariant": "一个周期超界影响整件判断",
+      "observable": "回零差作为独立裁决可观察。超界返回具体原因",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/statistics.py",
+        "loadreturn/qualification.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/statistics.py",
+          "loadreturn/qualification.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "qualify"
+      ]
+    },
+    {
+      "id": "依赖升级与迁移-peak",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "最大偏移档",
+      "subject": "全谱限差 / 最大偏移档",
+      "state": "已完成解码",
+      "invariant": "一个周期超界影响整件判断",
+      "observable": "周期极值所在档和超限可复核。超界返回具体原因",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/statistics.py",
+        "loadreturn/qualification.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/statistics.py",
+          "loadreturn/qualification.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "qualify"
+      ]
+    },
+    {
+      "id": "依赖升级与迁移-window",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "完整周期截取",
+      "subject": "截谱窗口 / 完整周期截取",
+      "state": "范围已选",
+      "invariant": "完整闭区间保留原周期身份",
+      "observable": "闭区间缺号阻断成品。缺号不生成下载",
+      "primary_mechanism": "export_freeze",
+      "source_anchors": [
+        "loadreturn/transform.py",
+        "loadreturn/cycles.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/transform.py",
+          "loadreturn/cycles.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "trim"
+      ]
+    },
+    {
+      "id": "依赖升级与迁移-artifact",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "成品复读",
+      "subject": "目标谱代 / 成品复读",
+      "state": "已确定来源",
+      "invariant": "两个谱代表示同一组双向刻度",
+      "observable": "换版结果同时暴露双重身份。返回同读数摘要和不同原件",
+      "primary_mechanism": "export_freeze",
+      "source_anchors": [
+        "loadreturn/transform.py",
+        "loadreturn/receipts.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/transform.py",
+          "loadreturn/receipts.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "transcode"
+      ]
+    },
+    {
+      "id": "依赖升级与迁移-stamp",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "不可变原件",
+      "subject": "原件发布 / 不可变原件",
+      "state": "等待留证",
+      "invariant": "完整字节原子可见",
+      "observable": "写入和重投可精确归于同一身份。同字节重投只有一件",
+      "primary_mechanism": "idempotency",
+      "source_anchors": [
+        "loadreturn/vault.py",
+        "loadreturn/receipts.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/vault.py",
+          "loadreturn/receipts.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "stamp"
+      ]
+    },
+    {
+      "id": "依赖升级与迁移-recall",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "可读取证据",
+      "subject": "存量原件 / 可读取证据",
+      "state": "用户取回",
+      "invariant": "名称不能替代字节校验",
+      "observable": "同名坏原件返回不可用。坏存量不提供下载",
+      "primary_mechanism": "recovery_rollback",
+      "source_anchors": [
+        "loadreturn/vault.py",
+        "loadreturn/codec.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/vault.py",
+          "loadreturn/codec.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "recall"
+      ]
+    },
+    {
+      "id": "依赖升级与迁移-list",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "可见检测",
+      "subject": "清单证据 / 可见检测",
+      "state": "目录可读",
+      "invariant": "目录候选与复读状态分开",
+      "observable": "原件库可见项带实际复读状态。逐候选报告实际可用性",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "loadreturn/vault.py",
+        "loadreturn/operations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/vault.py",
+          "loadreturn/operations.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "catalog"
+      ]
+    },
+    {
+      "id": "依赖升级与迁移-limit",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "固定规模接收",
+      "subject": "字节原件 / 固定规模接收",
+      "state": "外封已读",
+      "invariant": "整谱及周期内容要完整结束",
+      "observable": "正文与原件额度各自有限。坏内层无原件身份",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "loadreturn/server.py",
+        "loadreturn/request.py",
+        "loadreturn/limits.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/server.py",
+          "loadreturn/request.py",
+          "loadreturn/limits.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "inspect"
+      ]
+    },
+    {
+      "id": "依赖升级与迁移-phase",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "周期块边界",
+      "subject": "字节原件 / 周期块边界",
+      "state": "外封已读",
+      "invariant": "整谱及周期内容要完整结束",
+      "observable": "外封通过后仍核对周期区域消费。坏内层无原件身份",
+      "primary_mechanism": "error_propagation",
+      "source_anchors": [
+        "loadreturn/blocks.py",
+        "loadreturn/cursor.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/blocks.py",
+          "loadreturn/cursor.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "inspect"
+      ]
+    },
+    {
+      "id": "依赖升级与迁移-fixture",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "量测条件",
+      "subject": "两谱对读 / 量测条件",
+      "state": "台架条件一致",
+      "invariant": "同档两向差保留方向",
+      "observable": "不同停稳或台架使结果无效。对照错口径拒绝",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/overlay.py",
+        "loadreturn/model.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/overlay.py",
+          "loadreturn/model.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "compare"
+      ]
+    },
+    {
+      "id": "质量保障-source",
+      "task_type": "质量保障",
+      "capability_family": "制谱源表",
+      "subject": "完整源表 / 制谱源表",
+      "state": "提交制谱",
+      "invariant": "台架条件与方向档整数约束同时成立",
+      "observable": "方向和停稳信息在源表校验后可用于制谱。两代成品在工位复读",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/forms.py",
+        "loadreturn/rules.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/forms.py",
+          "loadreturn/rules.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "mint"
+      ]
+    },
+    {
+      "id": "质量保障-outer",
+      "task_type": "质量保障",
+      "capability_family": "外封完整性",
+      "subject": "字节原件 / 外封完整性",
+      "state": "外封已读",
+      "invariant": "整谱及周期内容要完整结束",
+      "observable": "外封和内层状态可独立观测。坏内层无原件身份",
+      "primary_mechanism": "error_propagation",
+      "source_anchors": [
+        "loadreturn/envelope.py",
+        "loadreturn/cursor.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/envelope.py",
+          "loadreturn/cursor.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "inspect"
+      ]
+    },
+    {
+      "id": "质量保障-edition",
+      "task_type": "质量保障",
+      "capability_family": "双代读数",
+      "subject": "目标谱代 / 双代读数",
+      "state": "已确定来源",
+      "invariant": "两个谱代表示同一组双向刻度",
+      "observable": "同义原件可跨版本复读。返回同读数摘要和不同原件",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "loadreturn/codec.py",
+        "loadreturn/compact.py",
+        "loadreturn/plain.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/codec.py",
+          "loadreturn/compact.py",
+          "loadreturn/plain.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "transcode"
+      ]
+    },
+    {
+      "id": "质量保障-cycle",
+      "task_type": "质量保障",
+      "capability_family": "确定周期号",
+      "subject": "周期号 / 确定周期号",
+      "state": "用户选读",
+      "invariant": "按实际周期号从完整谱读取",
+      "observable": "返回实际编号的全部有向档位。按周期返回完整档位",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "loadreturn/cycles.py",
+        "loadreturn/operations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/cycles.py",
+          "loadreturn/operations.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "read"
+      ]
+    },
+    {
+      "id": "质量保障-grid",
+      "task_type": "质量保障",
+      "capability_family": "两谱档位",
+      "subject": "两谱对读 / 两谱档位",
+      "state": "台架条件一致",
+      "invariant": "同档两向差保留方向",
+      "observable": "同一档上的加载差和卸载差分别可见。对照错口径拒绝",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "loadreturn/overlay.py",
+        "loadreturn/cycles.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/overlay.py",
+          "loadreturn/cycles.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "compare"
+      ]
+    },
+    {
+      "id": "质量保障-zero",
+      "task_type": "质量保障",
+      "capability_family": "零载观测",
+      "subject": "全谱限差 / 零载观测",
+      "state": "已完成解码",
+      "invariant": "一个周期超界影响整件判断",
+      "observable": "回零差作为独立裁决可观察。超界返回具体原因",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/statistics.py",
+        "loadreturn/qualification.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/statistics.py",
+          "loadreturn/qualification.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "qualify"
+      ]
+    },
+    {
+      "id": "质量保障-peak",
+      "task_type": "质量保障",
+      "capability_family": "最大偏移档",
+      "subject": "全谱限差 / 最大偏移档",
+      "state": "已完成解码",
+      "invariant": "一个周期超界影响整件判断",
+      "observable": "周期极值所在档和超限可复核。超界返回具体原因",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/statistics.py",
+        "loadreturn/qualification.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/statistics.py",
+          "loadreturn/qualification.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "qualify"
+      ]
+    },
+    {
+      "id": "质量保障-window",
+      "task_type": "质量保障",
+      "capability_family": "完整周期截取",
+      "subject": "截谱窗口 / 完整周期截取",
+      "state": "范围已选",
+      "invariant": "完整闭区间保留原周期身份",
+      "observable": "闭区间缺号阻断成品。缺号不生成下载",
+      "primary_mechanism": "export_freeze",
+      "source_anchors": [
+        "loadreturn/transform.py",
+        "loadreturn/cycles.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/transform.py",
+          "loadreturn/cycles.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "trim"
+      ]
+    },
+    {
+      "id": "质量保障-artifact",
+      "task_type": "质量保障",
+      "capability_family": "成品复读",
+      "subject": "目标谱代 / 成品复读",
+      "state": "已确定来源",
+      "invariant": "两个谱代表示同一组双向刻度",
+      "observable": "换版结果同时暴露双重身份。返回同读数摘要和不同原件",
+      "primary_mechanism": "export_freeze",
+      "source_anchors": [
+        "loadreturn/transform.py",
+        "loadreturn/receipts.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/transform.py",
+          "loadreturn/receipts.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "transcode"
+      ]
+    },
+    {
+      "id": "质量保障-stamp",
+      "task_type": "质量保障",
+      "capability_family": "不可变原件",
+      "subject": "原件发布 / 不可变原件",
+      "state": "等待留证",
+      "invariant": "完整字节原子可见",
+      "observable": "写入和重投可精确归于同一身份。同字节重投只有一件",
+      "primary_mechanism": "idempotency",
+      "source_anchors": [
+        "loadreturn/vault.py",
+        "loadreturn/receipts.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/vault.py",
+          "loadreturn/receipts.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "stamp"
+      ]
+    },
+    {
+      "id": "质量保障-recall",
+      "task_type": "质量保障",
+      "capability_family": "可读取证据",
+      "subject": "存量原件 / 可读取证据",
+      "state": "用户取回",
+      "invariant": "名称不能替代字节校验",
+      "observable": "同名坏原件返回不可用。坏存量不提供下载",
+      "primary_mechanism": "recovery_rollback",
+      "source_anchors": [
+        "loadreturn/vault.py",
+        "loadreturn/codec.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/vault.py",
+          "loadreturn/codec.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "recall"
+      ]
+    },
+    {
+      "id": "质量保障-list",
+      "task_type": "质量保障",
+      "capability_family": "可见检测",
+      "subject": "清单证据 / 可见检测",
+      "state": "目录可读",
+      "invariant": "目录候选与复读状态分开",
+      "observable": "原件库可见项带实际复读状态。逐候选报告实际可用性",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "loadreturn/vault.py",
+        "loadreturn/operations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/vault.py",
+          "loadreturn/operations.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "catalog"
+      ]
+    },
+    {
+      "id": "质量保障-limit",
+      "task_type": "质量保障",
+      "capability_family": "固定规模接收",
+      "subject": "字节原件 / 固定规模接收",
+      "state": "外封已读",
+      "invariant": "整谱及周期内容要完整结束",
+      "observable": "正文与原件额度各自有限。坏内层无原件身份",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "loadreturn/server.py",
+        "loadreturn/request.py",
+        "loadreturn/limits.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/server.py",
+          "loadreturn/request.py",
+          "loadreturn/limits.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "inspect"
+      ]
+    },
+    {
+      "id": "质量保障-phase",
+      "task_type": "质量保障",
+      "capability_family": "周期块边界",
+      "subject": "字节原件 / 周期块边界",
+      "state": "外封已读",
+      "invariant": "整谱及周期内容要完整结束",
+      "observable": "外封通过后仍核对周期区域消费。坏内层无原件身份",
+      "primary_mechanism": "error_propagation",
+      "source_anchors": [
+        "loadreturn/blocks.py",
+        "loadreturn/cursor.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/blocks.py",
+          "loadreturn/cursor.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "inspect"
+      ]
+    },
+    {
+      "id": "质量保障-fixture",
+      "task_type": "质量保障",
+      "capability_family": "量测条件",
+      "subject": "两谱对读 / 量测条件",
+      "state": "台架条件一致",
+      "invariant": "同档两向差保留方向",
+      "observable": "不同停稳或台架使结果无效。对照错口径拒绝",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/overlay.py",
+        "loadreturn/model.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/overlay.py",
+          "loadreturn/model.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "compare"
+      ]
+    },
+    {
+      "id": "部署运维-source",
+      "task_type": "部署运维",
+      "capability_family": "制谱源表",
+      "subject": "完整源表 / 制谱源表",
+      "state": "提交制谱",
+      "invariant": "台架条件与方向档整数约束同时成立",
+      "observable": "方向和停稳信息在源表校验后可用于制谱。两代成品在工位复读",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/forms.py",
+        "loadreturn/rules.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/forms.py",
+          "loadreturn/rules.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "mint"
+      ]
+    },
+    {
+      "id": "部署运维-outer",
+      "task_type": "部署运维",
+      "capability_family": "外封完整性",
+      "subject": "字节原件 / 外封完整性",
+      "state": "外封已读",
+      "invariant": "整谱及周期内容要完整结束",
+      "observable": "外封和内层状态可独立观测。坏内层无原件身份",
+      "primary_mechanism": "error_propagation",
+      "source_anchors": [
+        "loadreturn/envelope.py",
+        "loadreturn/cursor.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/envelope.py",
+          "loadreturn/cursor.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "inspect"
+      ]
+    },
+    {
+      "id": "部署运维-edition",
+      "task_type": "部署运维",
+      "capability_family": "双代读数",
+      "subject": "目标谱代 / 双代读数",
+      "state": "已确定来源",
+      "invariant": "两个谱代表示同一组双向刻度",
+      "observable": "同义原件可跨版本复读。返回同读数摘要和不同原件",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "loadreturn/codec.py",
+        "loadreturn/compact.py",
+        "loadreturn/plain.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/codec.py",
+          "loadreturn/compact.py",
+          "loadreturn/plain.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "transcode"
+      ]
+    },
+    {
+      "id": "部署运维-cycle",
+      "task_type": "部署运维",
+      "capability_family": "确定周期号",
+      "subject": "周期号 / 确定周期号",
+      "state": "用户选读",
+      "invariant": "按实际周期号从完整谱读取",
+      "observable": "返回实际编号的全部有向档位。按周期返回完整档位",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "loadreturn/cycles.py",
+        "loadreturn/operations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/cycles.py",
+          "loadreturn/operations.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "read"
+      ]
+    },
+    {
+      "id": "部署运维-grid",
+      "task_type": "部署运维",
+      "capability_family": "两谱档位",
+      "subject": "两谱对读 / 两谱档位",
+      "state": "台架条件一致",
+      "invariant": "同档两向差保留方向",
+      "observable": "同一档上的加载差和卸载差分别可见。对照错口径拒绝",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "loadreturn/overlay.py",
+        "loadreturn/cycles.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/overlay.py",
+          "loadreturn/cycles.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "compare"
+      ]
+    },
+    {
+      "id": "部署运维-zero",
+      "task_type": "部署运维",
+      "capability_family": "零载观测",
+      "subject": "全谱限差 / 零载观测",
+      "state": "已完成解码",
+      "invariant": "一个周期超界影响整件判断",
+      "observable": "回零差作为独立裁决可观察。超界返回具体原因",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/statistics.py",
+        "loadreturn/qualification.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/statistics.py",
+          "loadreturn/qualification.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "qualify"
+      ]
+    },
+    {
+      "id": "部署运维-peak",
+      "task_type": "部署运维",
+      "capability_family": "最大偏移档",
+      "subject": "全谱限差 / 最大偏移档",
+      "state": "已完成解码",
+      "invariant": "一个周期超界影响整件判断",
+      "observable": "周期极值所在档和超限可复核。超界返回具体原因",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/statistics.py",
+        "loadreturn/qualification.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/statistics.py",
+          "loadreturn/qualification.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "qualify"
+      ]
+    },
+    {
+      "id": "部署运维-window",
+      "task_type": "部署运维",
+      "capability_family": "完整周期截取",
+      "subject": "截谱窗口 / 完整周期截取",
+      "state": "范围已选",
+      "invariant": "完整闭区间保留原周期身份",
+      "observable": "闭区间缺号阻断成品。缺号不生成下载",
+      "primary_mechanism": "export_freeze",
+      "source_anchors": [
+        "loadreturn/transform.py",
+        "loadreturn/cycles.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/transform.py",
+          "loadreturn/cycles.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "trim"
+      ]
+    },
+    {
+      "id": "部署运维-artifact",
+      "task_type": "部署运维",
+      "capability_family": "成品复读",
+      "subject": "目标谱代 / 成品复读",
+      "state": "已确定来源",
+      "invariant": "两个谱代表示同一组双向刻度",
+      "observable": "换版结果同时暴露双重身份。返回同读数摘要和不同原件",
+      "primary_mechanism": "export_freeze",
+      "source_anchors": [
+        "loadreturn/transform.py",
+        "loadreturn/receipts.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/transform.py",
+          "loadreturn/receipts.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "transcode"
+      ]
+    },
+    {
+      "id": "部署运维-stamp",
+      "task_type": "部署运维",
+      "capability_family": "不可变原件",
+      "subject": "原件发布 / 不可变原件",
+      "state": "等待留证",
+      "invariant": "完整字节原子可见",
+      "observable": "写入和重投可精确归于同一身份。同字节重投只有一件",
+      "primary_mechanism": "idempotency",
+      "source_anchors": [
+        "loadreturn/vault.py",
+        "loadreturn/receipts.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/vault.py",
+          "loadreturn/receipts.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "stamp"
+      ]
+    },
+    {
+      "id": "部署运维-recall",
+      "task_type": "部署运维",
+      "capability_family": "可读取证据",
+      "subject": "存量原件 / 可读取证据",
+      "state": "用户取回",
+      "invariant": "名称不能替代字节校验",
+      "observable": "同名坏原件返回不可用。坏存量不提供下载",
+      "primary_mechanism": "recovery_rollback",
+      "source_anchors": [
+        "loadreturn/vault.py",
+        "loadreturn/codec.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/vault.py",
+          "loadreturn/codec.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "recall"
+      ]
+    },
+    {
+      "id": "部署运维-list",
+      "task_type": "部署运维",
+      "capability_family": "可见检测",
+      "subject": "清单证据 / 可见检测",
+      "state": "目录可读",
+      "invariant": "目录候选与复读状态分开",
+      "observable": "原件库可见项带实际复读状态。逐候选报告实际可用性",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "loadreturn/vault.py",
+        "loadreturn/operations.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/vault.py",
+          "loadreturn/operations.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "catalog"
+      ]
+    },
+    {
+      "id": "部署运维-limit",
+      "task_type": "部署运维",
+      "capability_family": "固定规模接收",
+      "subject": "字节原件 / 固定规模接收",
+      "state": "外封已读",
+      "invariant": "整谱及周期内容要完整结束",
+      "observable": "正文与原件额度各自有限。坏内层无原件身份",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "loadreturn/server.py",
+        "loadreturn/request.py",
+        "loadreturn/limits.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/server.py",
+          "loadreturn/request.py",
+          "loadreturn/limits.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "inspect"
+      ]
+    },
+    {
+      "id": "部署运维-phase",
+      "task_type": "部署运维",
+      "capability_family": "周期块边界",
+      "subject": "字节原件 / 周期块边界",
+      "state": "外封已读",
+      "invariant": "整谱及周期内容要完整结束",
+      "observable": "外封通过后仍核对周期区域消费。坏内层无原件身份",
+      "primary_mechanism": "error_propagation",
+      "source_anchors": [
+        "loadreturn/blocks.py",
+        "loadreturn/cursor.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/blocks.py",
+          "loadreturn/cursor.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "inspect"
+      ]
+    },
+    {
+      "id": "部署运维-fixture",
+      "task_type": "部署运维",
+      "capability_family": "量测条件",
+      "subject": "两谱对读 / 量测条件",
+      "state": "台架条件一致",
+      "invariant": "同档两向差保留方向",
+      "observable": "不同停稳或台架使结果无效。对照错口径拒绝",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "loadreturn/overlay.py",
+        "loadreturn/model.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "loadreturn/overlay.py",
+          "loadreturn/model.py"
+        ],
+        "functions": []
+      },
+      "workflow_ids": [
+        "compare"
+      ]
+    }
+  ]
+}
