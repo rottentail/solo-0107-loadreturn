@@ -49,6 +49,10 @@
     {
       "workflow_id": "catalog",
       "command": "python3 -m loadreturn.walkthrough catalog"
+    },
+    {
+      "workflow_id": "migration",
+      "command": "python3 -m loadreturn.walkthrough migration"
     }
   ]
 }

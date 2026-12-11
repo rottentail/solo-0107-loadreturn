@@ -53,8 +53,8 @@
       <details class="composer"><summary>从源表制谱</summary><form id="mint"><label>载荷源表<textarea rows="6" id="source" spellcheck="false" required></textarea></label><button>按所选谱代制谱</button></form></details>
     </section>
     <section class="card results" aria-labelledby="result-title"><div class="card-head"><h2 id="result-title">复核结果</h2></div><div id="report" aria-live="polite"></div></section>
-    <section id="archive" class="card shelf" aria-labelledby="shelf-title"><div class="card-head"><h2 id="shelf-title">原件留证</h2><div class="inline"><button id="catalog">刷新清单</button><button class="primary" id="stamp">登记当前谱</button></div></div>
-      <form id="recall" class="recall"><label>按原件指纹取回<input id="fingerprint" required pattern="[a-f0-9]{64}" maxlength="64" autocomplete="off"></label><button>核验取回</button></form><div id="inventory" aria-live="polite"></div>
+    <section id="archive" class="card shelf" aria-labelledby="shelf-title"><div class="card-head"><h2 id="shelf-title">原件留证</h2><div class="inline"><button id="catalog">刷新清单</button><button id="migration">迁移记录</button><button class="primary" id="stamp">登记当前谱</button></div></div>
+      <form id="recall" class="recall"><label>按原件指纹取回<input id="fingerprint" required pattern="[a-f0-9]{64}" maxlength="64" autocomplete="off"></label><button>核验取回</button></form><div id="inventory" aria-live="polite"></div><div id="migration-report" aria-live="polite"></div>
     </section>
   </main>
 </body>

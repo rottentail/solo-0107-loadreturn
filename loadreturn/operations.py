@@ -71,6 +71,11 @@ def catalog(vault, data):
     return {'originals': results}
 
 
+def migration(vault, data):
+    forms.fields(data)
+    return vault.migration_report()
+
+
 OPERATIONS = {'mint': mint, 'inspect': inspect, 'read': read_cycle, 'compare': compare,
               'trim': trim, 'transcode': transcode, 'qualify': qualify, 'stamp': stamp,
-              'recall': recall, 'catalog': catalog}
+              'recall': recall, 'catalog': catalog, 'migration': migration}

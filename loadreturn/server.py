@@ -13,8 +13,8 @@ PREFIX = '/loadreturn/'
 class Workstation(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, port, home):
-        self.vault = Vault(home)
+    def __init__(self, port, home, database=None):
+        self.vault = Vault(home, database)
         self.slots = threading.BoundedSemaphore(8)
         super().__init__(('127.0.0.1', port), Handler)
 
@@ -40,6 +40,10 @@ class Workstation(ThreadingHTTPServer):
             super().process_request_thread(connection, address)
         finally:
             self.slots.release()
+
+    def server_close(self):
+        super().server_close()
+        self.vault.close()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -82,8 +86,10 @@ def main():
     parser = argparse.ArgumentParser(description='载回谱本机工位')
     parser.add_argument('--port', type=int, default=8617)
     parser.add_argument('--home', type=Path, default=Path('.loadreturn'))
+    parser.add_argument('--database', type=Path, default=None,
+                        help='留证库文件，默认为 <home>/vault.sqlite3')
     args = parser.parse_args()
-    with Workstation(args.port, args.home) as server:
+    with Workstation(args.port, args.home, args.database) as server:
         print(f'http://127.0.0.1:{server.server_port}{PREFIX}', flush=True)
         try:
             server.serve_forever()

@@ -54,10 +54,8 @@ def inputs(action, port):
     return {}, {'unknown': True}
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['mint', 'inspect', 'read', 'compare', 'trim', 'transcode', 'qualify', 'stamp', 'recall', 'catalog'])
-    action = parser.parse_args().action
+def observe(action):
+    """Return the normal and contrasting observations for one workflow."""
     with tempfile.TemporaryDirectory(prefix='loadreturn-') as home, Workstation(0, home) as server:
         runner = threading.Thread(target=server.serve_forever, daemon=True)
         runner.start()
@@ -68,11 +66,26 @@ def main():
                 status, result = post(server.server_port, action, data)
                 result.pop('content', None)
                 outcomes.append({'http': status, 'result': result})
-            print(json.dumps({'action': action, 'observations': outcomes}, ensure_ascii=False, indent=2))
+            return {'action': action, 'observations': outcomes}
         finally:
             server.shutdown()
             runner.join()
 
 
+ACTIONS = ['mint', 'inspect', 'read', 'compare', 'trim', 'transcode', 'qualify',
+           'stamp', 'recall', 'catalog']
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=ACTIONS + ['migration'])
+    action = parser.parse_args().action
+    if action == 'migration':
+        from .migration_drill import main as drill
+        return drill([])
+    print(json.dumps(observe(action), ensure_ascii=False, indent=2))
+    return 0
+
+
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

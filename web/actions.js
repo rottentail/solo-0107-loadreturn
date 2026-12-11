@@ -76,5 +76,32 @@ export function connect(desk) {
     })));
   }
   get('catalog').onclick = run(showInventory);
+  get('migration').onclick = run(async () => {
+    const result = await call('migration');
+    const target = get('migration-report');
+    if (!result.runs.length) {
+      target.replaceChildren(node('p', '还没有迁移记录', 'muted'));
+      return;
+    }
+    const labels = {complete: '完成', interrupted: '中断', attention: '需复核', running: '进行中'};
+    const runs = table(['运行', '状态', '扫描', '迁入', '已在库', '坏件', '忽略'], result.runs.map(row => [
+      row.run_id, labels[row.status] || row.status, row.scanned, row.migrated, row.present, row.bad, row.ignored,
+    ]));
+    const heading = node('p', `留证库原件 ${result.counts.originals} 件 · 源文件 ${result.counts.items} 件 · 坏存量 ${result.counts.bad} 件`);
+    const details = [];
+    if (result.bad.length) {
+      details.push(node('h4', '坏存量逐件原因'));
+      details.push(table(['文件名', '原因', '说明', '字节'], result.bad.map(row => [
+        node('code', row.name), row.reason, row.detail, row.offset === null ? '—' : row.offset,
+      ])));
+    }
+    if (result.ignored.length) {
+      details.push(node('h4', '未参与迁移的目录项'));
+      details.push(table(['文件名', '原因', '说明'], result.ignored.map(row => [
+        node('code', row.name), row.reason, row.detail,
+      ])));
+    }
+    target.replaceChildren(heading, runs, ...details);
+  });
   get('inventory').replaceChildren(node('p', '刷新清单可复核留存原件', 'muted'));
 }
