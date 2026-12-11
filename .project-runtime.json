@@ -49,6 +49,10 @@
     {
       "workflow_id": "catalog",
       "command": "python3 -m loadreturn.walkthrough catalog"
+    },
+    {
+      "workflow_id": "signoff",
+      "command": "python3 -m loadreturn.signoff --repeat 2"
     }
   ]
 }

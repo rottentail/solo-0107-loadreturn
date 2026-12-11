@@ -106,7 +106,8 @@
       "owns": "精确边界和可重复工作量",
       "paths": [
         "loadreturn/example_records.py",
-        "loadreturn/walkthrough.py"
+        "loadreturn/walkthrough.py",
+        "loadreturn/signoff.py"
       ]
     }
   ],
