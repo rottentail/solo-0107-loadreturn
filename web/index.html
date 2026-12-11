@@ -10,7 +10,7 @@
 <body>
   <header class="top"><div class="shell masthead">
     <a class="wordmark" href="./"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> 载回谱</a>
-    <nav aria-label="工位导航"><a href="#intake">收谱</a><a href="#operations">复核</a><a href="#archive">留证</a></nav>
+    <nav aria-label="工位导航"><a href="#intake">收谱</a><a href="#operations">复核</a><a href="#order-desk">更改单</a><a href="#archive">留证</a></nav>
     <span class="local"><i></i>本机工位</span>
   </div></header>
   <main class="shell">
@@ -51,6 +51,36 @@
         <form id="export"><h3>整谱换版 / 选段</h3><div class="inline"><label>起始周期<input id="first" type="number" min="1" max="4294967295" value="31" required></label><label>末周期<input id="last" type="number" min="1" max="4294967295" value="32" required></label></div><label>输出谱代<select id="revision"><option value="2">短差代</option><option value="1">原样代</option></select></label><div class="inline"><button name="trim" type="submit">选段成谱</button><button id="transcode" type="button">整谱换版</button></div></form>
       </div>
       <details class="composer"><summary>从源表制谱</summary><form id="mint"><label>载荷源表<textarea rows="6" id="source" spellcheck="false" required></textarea></label><button>按所选谱代制谱</button></form></details>
+    </section>
+    <section id="order-desk" class="card control-panel" aria-labelledby="order-title">
+      <div class="card-head"><h2 id="order-title">周期更改单 · 复测换档交接</h2><span class="format">.LRCO · ≤ 16 KiB</span></div>
+      <div class="control-grid order-grid">
+        <form id="order-issue">
+          <h3>出单：只换一个周期</h3>
+          <label>基谱（日间谱）<select id="order-base"><option value="current">当前已核验谱件</option><option value="arbor-r2.lrq">arbor-r2.lrq · 日间往返（短差代）</option><option value="arbor-r1.lrq">arbor-r1.lrq · 同义原样代</option></select></label>
+          <label>复测谱<select id="order-repeat"><option value="arbor-repeat.lrq">arbor-repeat.lrq · 31 号换档复测</option><option value="arbor-r1.lrq">arbor-r1.lrq</option><option value="arbor-r2.lrq">arbor-r2.lrq</option></select></label>
+          <label class="upload compact" for="order-repeat-file">或选择本机复测谱 <span aria-hidden="true">↗</span></label>
+          <input class="visually-hidden" id="order-repeat-file" type="file" accept=".lrq,application/octet-stream">
+          <label>只更换周期号<input id="order-ordinal" type="number" min="1" max="4294967295" value="31" required></label>
+          <button class="primary" type="submit">出单并下载 .lrco</button>
+          <p class="muted small">单据锁定基谱读数指纹；arbor-r1 与 arbor-r2 字节不同但读数指纹相同，同一张单都可应用。</p>
+        </form>
+        <form id="order-apply">
+          <h3>应用：核对身份后交付成品</h3>
+          <label>周期更改单文件<input id="order-file" type="file" accept=".lrco,.json,application/json,text/plain" required></label>
+          <label>接收方基谱<select id="apply-base"><option value="current">当前已核验谱件</option><option value="arbor-r1.lrq">arbor-r1.lrq（原样代）</option><option value="arbor-r2.lrq">arbor-r2.lrq（短差代）</option></select></label>
+          <label class="upload compact" for="apply-base-file">或选择本机基谱 <span aria-hidden="true">↗</span></label>
+          <input class="visually-hidden" id="apply-base-file" type="file" accept=".lrq,application/octet-stream">
+          <label>成品谱代<select id="apply-version"><option value="">沿用基谱谱代</option><option value="1">原样代</option><option value="2">短差代</option></select></label>
+          <button class="primary" type="submit">核对单据并应用</button>
+          <p class="muted small">基谱哪怕只在 33 号改一笔、或单内对同一周期给两份替换，都会整单拒绝并说明。</p>
+        </form>
+      </div>
+      <div class="order-foot">
+        <p>随库已用 <code>arbor-r2.lrq</code> 与 <code>arbor-repeat.lrq</code> 出好 31 号单据 <code>arbor-cycle31-order.lrco</code>（424 字节），可直接下载转交：</p>
+        <a class="button-link" href="examples/arbor-cycle31-order.lrco" download="arbor-cycle31-order.lrco">下载随库更改单</a>
+        <p class="muted small">另一工位独立应用：<code>python3 -m loadreturn.order apply --order arbor-cycle31-order.lrco --base arbor-r1.lrq --output arbor-r1-cycle31.lrq</code>（换成 arbor-r2.lrq 同样可出成品）。</p>
+      </div>
     </section>
     <section class="card results" aria-labelledby="result-title"><div class="card-head"><h2 id="result-title">复核结果</h2></div><div id="report" aria-live="polite"></div></section>
     <section id="archive" class="card shelf" aria-labelledby="shelf-title"><div class="card-head"><h2 id="shelf-title">原件留证</h2><div class="inline"><button id="catalog">刷新清单</button><button class="primary" id="stamp">登记当前谱</button></div></div>

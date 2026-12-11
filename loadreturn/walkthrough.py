@@ -56,8 +56,11 @@ def inputs(action, port):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['mint', 'inspect', 'read', 'compare', 'trim', 'transcode', 'qualify', 'stamp', 'recall', 'catalog'])
+    parser.add_argument('action', choices=['mint', 'inspect', 'read', 'compare', 'trim', 'transcode', 'qualify', 'stamp', 'recall', 'catalog', 'order'])
     action = parser.parse_args().action
+    if action == 'order':
+        from .order_acceptance import run as run_order_acceptance
+        return run_order_acceptance()
     with tempfile.TemporaryDirectory(prefix='loadreturn-') as home, Workstation(0, home) as server:
         runner = threading.Thread(target=server.serve_forever, daemon=True)
         runner.start()
@@ -75,4 +78,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

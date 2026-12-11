@@ -34,3 +34,42 @@ python3 -m loadreturn.walkthrough stamp
 ```
 
 `python3 -m loadreturn.example_records` 在标准输出生成 128 周期、每周期 256 档的源表。`--cycles`、`--points` 和 `--jump` 可缩小样本或改用读数跃变较多的源表。源表可在网页制谱，或按规格调用 HTTP 接口。项目以实际业务流程完成基线核验，自动化测试暂缓。
+
+## 周期更改单（31 号复测交接）
+
+31 号周期复测后，不必把整本新谱发给另一工位：用日间基谱（`examples/arbor-r2.lrq`，与 `arbor-r1.lrq` 字节不同但读数指纹同为 `862e49b3…b82c3`）和复测谱 `examples/arbor-repeat.lrq` 出一张只替换 31 号的周期更改单（`.lrco`，紧凑 UTF-8 JSON，含基谱读数指纹、各周期短摘要、完整替换网格和 SHA-256 封签，上限 16 KiB）。随库已附 `examples/arbor-cycle31-order.lrco`（424 字节）。
+
+命令行出单（标准库，可在任意装了本项目的工位独立运行）：
+
+```sh
+python3 -m loadreturn.order issue \
+  --base examples/arbor-r2.lrq \
+  --remeasure examples/arbor-repeat.lrq \
+  --ordinal 31 \
+  --output cycle31-change.lrco
+```
+
+接收方把同一张单应用到读数相同的 `arbor-r1.lrq` 或 `arbor-r2.lrq`（也可用 `python3 -m loadreturn.change` / `loadreturn.change_order`，入口等价）：
+
+```sh
+python3 -m loadreturn.order apply \
+  --order cycle31-change.lrco \
+  --base examples/arbor-r1.lrq \
+  --output arbor-r1-cycle31.lrq
+python3 -m loadreturn.order apply \
+  --order cycle31-change.lrco \
+  --base examples/arbor-r2.lrq \
+  --output arbor-r2-cycle31.lrq
+```
+
+成品 31 号完整采用复测网格（含新载荷档 20、不再保留旧档 30），32、33 号逐档保持基谱；r1 与 r2 出的成品读数指纹相同（`39279845…`，即 `arbor-repeat.lrq` 的读数身份），应用时默认沿用基谱谱代并经编码复读才写盘。
+
+接收核对是整单原子的：单据封签或替换记录不合规、单内同一周期出现两份替换（`order_duplicate`）、来件基谱读数指纹与单据所指不符（`base_identity`，并定位到如「周期 33 读数不同」）都会拒绝整单、不写成品。网页「周期更改单」卡片提供出单下载、单据上传应用和随库单据下载；HTTP 对应 `POST /loadreturn/api/issue_order`（字段 `base`、`remeasure`、`ordinal`，返回 `order` 文档与 `order_b64`）和 `POST /loadreturn/api/apply_order`（字段 `order` 对象/文本或 `order_b64`、`base`、可选 `version`，成功附完整 Base64 成品 `content`）；`order_issue`、`order_apply`、`change_order`（带 `action`）等别名等价可用。
+
+一键验收全部硬性条款（含 128×256 档只重测最后周期时出单→应用→复读 < 3 秒、单据 ≤ 16 KiB、匹配/异义基谱两请求对照和各类拒收）：
+
+```sh
+python3 -m loadreturn.order_acceptance   # 或 python3 -m loadreturn.walkthrough order
+```
+
+最近一次本机验收：35 项检查全部通过；128×256 大单 7445 字节，HTTP 全链路约 0.27 秒。

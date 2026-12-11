@@ -79,6 +79,21 @@
       ]
     },
     {
+      "id": "change-order",
+      "name": "周期更改单",
+      "owns": "只替换指定周期的密封单据、基谱读数身份核对、整单拒收与独立应用",
+      "paths": [
+        "loadreturn/order.py",
+        "loadreturn/change.py",
+        "loadreturn/change_order.py",
+        "loadreturn/order_acceptance.py",
+        "loadreturn/operations.py",
+        "web/actions.js",
+        "web/wire.js",
+        "web/index.html"
+      ]
+    },
+    {
       "id": "vault",
       "name": "原件留证",
       "owns": "发布、精确取回、损坏状态",
@@ -308,6 +323,47 @@
         "交付状态"
       ],
       "verification": "python3 -m loadreturn.walkthrough catalog"
+    },
+    {
+      "id": "order-issue",
+      "name": "周期更改单出单",
+      "entry": "POST /loadreturn/api/issue_order",
+      "success": "用日间基谱与复测谱生成只含指定周期替换网格的密封 .lrco 单据并锁定基谱读数指纹",
+      "failure": "谱件不可解码、周期不存在或单据超 16 KiB 不能出单",
+      "module_ids": [
+        "http",
+        "change-order",
+        "domain",
+        "representation"
+      ],
+      "steps": [
+        "解码基谱与复测谱并复核记录",
+        "抽取指定周期完整网格",
+        "计算基谱读数身份与周期摘要并加封签",
+        "出单即按接收规则解析一遍"
+      ],
+      "verification": "python3 -m loadreturn.walkthrough order"
+    },
+    {
+      "id": "order-apply",
+      "name": "周期更改单应用",
+      "entry": "POST /loadreturn/api/apply_order",
+      "success": "核对单据封签与基谱读数身份后逐档拼接并复读交付成品",
+      "failure": "基谱仅一笔异义、同周期两份替换或封签改动均整单拒收且无成品",
+      "module_ids": [
+        "http",
+        "change-order",
+        "domain",
+        "representation",
+        "artifact"
+      ],
+      "steps": [
+        "解析并验签更改单，裁决重复替换与替换记录",
+        "完整解码来件基谱并核对读数指纹与周期摘要",
+        "替换目标周期、其余周期逐档保留",
+        "编码成品并复读后交回 .lrq"
+      ],
+      "verification": "python3 -m loadreturn.walkthrough order"
     }
   ],
   "complexity": {

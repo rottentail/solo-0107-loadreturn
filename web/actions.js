@@ -1,4 +1,4 @@
-import {call, download, sample, selectedFile} from './wire.js';
+import {call, download, downloadOrder, orderFileText, sample, selectedFile} from './wire.js';
 import {get, numeric, node, report, table} from './views.js';
 
 export function connect(desk) {
@@ -47,6 +47,46 @@ export function connect(desk) {
     const result = await call('mint', {source, version: Number(get('revision').value)});
     await desk.load(Promise.resolve(result.content), '新制谱件');
     prepared(result, '制谱完成');
+  });
+  get('order-repeat').onchange = () => { get('order-repeat-file').value = ''; };
+  get('apply-base').onchange = () => { get('apply-base-file').value = ''; };
+  get('order-issue').onsubmit = run(async () => {
+    const ordinal = numeric('order-ordinal');
+    if (!Number.isInteger(ordinal) || ordinal < 1 || ordinal > 4294967295) {
+      throw new Error('更换周期号须为 1 至 4294967295 的整数');
+    }
+    const baseChoice = get('order-base').value;
+    const base = baseChoice === 'current' ? desk.content() : await sample(baseChoice);
+    const repeatFile = get('order-repeat-file').files[0];
+    const remeasure = repeatFile ? await selectedFile(repeatFile) : await sample(get('order-repeat').value);
+    const result = await call('issue_order', {base, remeasure, ordinal});
+    const filename = `ARBOR7-cycle${ordinal}-change.lrco`;
+    downloadOrder(result.order_b64, filename);
+    const redownload = node('button', '再次下载更改单');
+    redownload.type = 'button';
+    redownload.addEventListener('click', () => downloadOrder(result.order_b64, filename));
+    const replacements = result.replacements.map(item => `周期 ${item.ordinal}（${item.points} 档）`).join('、');
+    report(node('p', `更改单已出并开始下载：${replacements} · 单据 ${result.order_bytes} 字节（上限 ${result.size_limit}）`),
+      node('p', `锁定基谱读数指纹 ${result.base_trace_id}`, 'muted'),
+      node('code', result.order_id), node('br'), redownload,
+      node('p', '把 .lrco 转给另一工位，在下方「应用」选择同读数的 arbor-r1 或 arbor-r2 即可出成品。', 'muted'));
+  });
+  get('order-apply').onsubmit = run(async () => {
+    const file = get('order-file').files[0];
+    if (!file) throw new Error('请先选择 .lrco 周期更改单文件');
+    let order;
+    try { order = JSON.parse(await orderFileText(file)); }
+    catch { throw new Error('更改单不是可读的 JSON 单据，请确认文件未损坏'); }
+    const baseFile = get('apply-base-file').files[0];
+    const baseChoice = get('apply-base').value;
+    const base = baseFile ? await selectedFile(baseFile)
+      : baseChoice === 'current' ? desk.content() : await sample(baseChoice);
+    const payload = {order, base};
+    const version = get('apply-version').value;
+    if (version) payload.version = Number(version);
+    const result = await call('apply_order', payload);
+    await desk.load(Promise.resolve(result.content), '更改单应用成品');
+    prepared(result, `更改单核对通过 · 已替换 ${result.replaced.map(value => `周期 ${value}`).join('、')}`);
   });
   get('stamp').onclick = run(async () => {
     const result = await call('stamp', {content: desk.content()});

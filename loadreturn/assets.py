@@ -6,6 +6,7 @@ ASSETS = {'': ('index.html', 'text/html'), 'style.css': ('style.css', 'text/css'
           **{name + '.js': (name + '.js', 'text/javascript')
              for name in ('desk', 'wire', 'views', 'chart', 'actions')}}
 SAMPLES = ('arbor-main.json', 'arbor-r2.lrq', 'arbor-r1.lrq', 'arbor-repeat.lrq',
+           'arbor-cycle31-order.lrco',
            'arbor-spaced.lrq', 'arbor-edge.lrq', 'arbor-fault.lrq', 'arbor-short.lrq')
 
 

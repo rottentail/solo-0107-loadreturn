@@ -42,3 +42,18 @@ export function download(value) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export function downloadOrder(orderB64, filename) {
+  const bytes = Uint8Array.from(atob(orderB64), character => character.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], {type: 'application/json;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename || 'cycle-change.lrco';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function orderFileText(file) {
+  if (file.size > 64 * 1024) throw new Error('更改单超过 64 KiB，不是合规单据');
+  return file.text();
+}
