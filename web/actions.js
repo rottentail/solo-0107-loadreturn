@@ -17,6 +17,53 @@ export function connect(desk) {
     button.addEventListener('click', () => download(value));
     report(node('p', `${title} · ${value.bytes} 字节`), node('code', value.original_id), node('br'), button);
   }
+  function span(interval) {
+    return interval ? `周期 ${interval.start}–${interval.end}（${interval.length} 期）` : '无可证实区间';
+  }
+  function showOrders(plan) {
+    if (!plan.orders.length) {
+      return node('p', `窗口内关键载荷未形成连续超差，也没有缺测档位（最短 ${plan.min_run} 期）`, 'muted');
+    }
+    return table(['工单', '类型', '关键载荷', '安排取样（周期 · 载荷）', '理由'], plan.orders.map(order => [
+      order.order_id, order.kind === 'bench' ? '查台架' : '补该档', order.load,
+      order.samples.map(sample => `${sample.ordinal} · ${sample.load}`).join('，'),
+      order.reason,
+    ]));
+  }
+  function showEvidence(plan) {
+    const rows = [];
+    for (const order of plan.orders) {
+      if (order.kind !== 'fill') continue;
+      for (const sample of order.samples) {
+        rows.push([order.load, sample.ordinal, sample.sides.join('、'), span(sample.before), span(sample.after)]);
+      }
+    }
+    if (!rows.length) return document.createDocumentFragment();
+    const details = node('details');
+    details.append(node('summary', '缺测点两侧可证实的区间'),
+      table(['关键载荷', '缺测周期', '缺实测侧', '之前可证实', '之后可证实'], rows));
+    return details;
+  }
+  function showTrace(plan) {
+    const rows = [];
+    for (const trace of plan.trace) {
+      for (const direction of ['rise', 'fall']) {
+        const part = trace[direction];
+        for (const breakpoint of part.breaks) {
+          rows.push([trace.load, direction === 'rise' ? '加载差' : '卸载差',
+            breakpoint.ordinal, breakpoint.message,
+            `此前连续 ${breakpoint.after_run.length} 期`]);
+        }
+        if (!part.breaks.length) {
+          rows.push([trace.load, direction === 'rise' ? '加载差' : '卸载差', '—', '窗口内没有断开', '—']);
+        }
+      }
+    }
+    const details = node('details');
+    details.append(node('summary', '跨周期连续段的断开位置'),
+      table(['载荷', '方向', '周期', '原因', '此前连续'], rows));
+    return details;
+  }
 
   get('compare').onsubmit = run(async () => {
     const left = desk.content();
@@ -47,6 +94,36 @@ export function connect(desk) {
     const result = await call('mint', {source, version: Number(get('revision').value)});
     await desk.load(Promise.resolve(result.content), '新制谱件');
     prepared(result, '制谱完成');
+  });
+  get('retest').onsubmit = run(async () => {
+    const loads = get('retest-loads').value.split(/[\s,，]+/).filter(Boolean).map(Number);
+    if (!loads.length || loads.some(load => !Number.isInteger(load) || load < 0 || load > 65535)) {
+      throw new Error('关键载荷须为 0 至 65535 的整数，以逗号或空格分隔');
+    }
+    const file = get('retest-file').files[0];
+    const right = file ? await selectedFile(file) : await sample(get('retest-peer').value);
+    const result = await call('retest', {
+      left: desk.content(), right, first: numeric('retest-first'), last: numeric('retest-last'),
+      key_loads: loads, rise_limit: numeric('retest-rise'), fall_limit: numeric('retest-fall'),
+      min_run: numeric('retest-run'),
+    });
+    const order = node('button', '填入工单号');
+    order.onclick = () => { get('work-order').value = result.work_order_id; get('work-order').focus(); };
+    report(node('p', result.registered ? '已生成复测工单' : '该工单已存在，按原档交接'),
+      node('code', result.work_order_id), node('br'), order,
+      showOrders(result.plan), showEvidence(result.plan));
+  });
+  get('retest-peer').onchange = () => { get('retest-file').value = ''; };
+  get('retest-recall').onsubmit = run(async () => {
+    const result = await call('retest_recall', {work_order_id: get('work-order').value});
+    const left = node('button', '下载左原件');
+    left.onclick = () => download(result.left);
+    const right = node('button', '下载右原件');
+    right.onclick = () => download(result.right);
+    report(node('p', `工单 ${result.work_order_id.slice(0, 12)} · 窗口 ` +
+      `${result.plan.window.first}–${result.plan.window.last} · 最短 ${result.plan.min_run} 期`),
+      node('p', `左原件 ${result.left.original_id.slice(0, 12)} · 右原件 ${result.right.original_id.slice(0, 12)}`, 'muted'),
+      left, right, showOrders(result.plan), showEvidence(result.plan), showTrace(result.plan));
   });
   get('stamp').onclick = run(async () => {
     const result = await call('stamp', {content: desk.content()});

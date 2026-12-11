@@ -6,6 +6,7 @@ from pathlib import Path
 from .codec import decode
 from .fault import Rejection
 from .limits import MAX_STREAM, MAX_VIEW
+from .workorders import WorkOrders
 
 KEY = re.compile(r'[0-9a-f]{64}\Z', re.ASCII)
 
@@ -14,6 +15,7 @@ class Vault:
     def __init__(self, home):
         self.directory = Path(home) / 'impressions'
         self.directory.mkdir(parents=True, exist_ok=True)
+        self.work_orders = WorkOrders(home)
 
     def _path(self, key):
         if not isinstance(key, str) or not KEY.fullmatch(key):

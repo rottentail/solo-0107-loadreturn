@@ -1,4 +1,4 @@
-from . import codec, forms, overlay, qualification, receipts, transform
+from . import codec, forms, overlay, qualification, receipts, retest_ops, transform
 from .cycles import one
 from .fault import Rejection
 
@@ -71,6 +71,15 @@ def catalog(vault, data):
     return {'originals': results}
 
 
+def retest(vault, data):
+    return retest_ops.retest_plan(vault.work_orders, data)
+
+
+def retest_recall(vault, data):
+    return retest_ops.retest_recall(vault.work_orders, data)
+
+
 OPERATIONS = {'mint': mint, 'inspect': inspect, 'read': read_cycle, 'compare': compare,
               'trim': trim, 'transcode': transcode, 'qualify': qualify, 'stamp': stamp,
-              'recall': recall, 'catalog': catalog}
+              'recall': recall, 'catalog': catalog, 'retest': retest,
+              'retest_recall': retest_recall}

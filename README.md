@@ -22,6 +22,8 @@ python3 -m loadreturn.server
 | `examples/arbor-repeat.lrq` | 第 31 周期在两谱之间有同档，以及只在一份谱中的新旧档 |
 | `examples/arbor-spaced.lrq` | 完整的合法原件，缺 32 号周期，截取 31 到 33 会被拒绝 |
 | `examples/arbor-edge.lrq` | 含有符号 16 位端点和差值跨界表示 |
+| `examples/arbor-drift-left.lrq`、`examples/arbor-drift-right.lrq` | 41–46 六周期谱；关键载荷 60 在 41、42、44、45 同方向超差，43 缺档，46 反向超差 |
+| `examples/arbor-drift-filled.lrq` | 与漂移右谱相同，但把 43 的 60 档补成同方向实测 |
 | `examples/arbor-fault.lrq` | 整谱长度与校验均完整，声明周期数超过实际周期数 |
 | `examples/arbor-short.lrq` | 外封尾签截断 |
 
@@ -31,6 +33,7 @@ python3 -m loadreturn.server
 python3 -m loadreturn.walkthrough inspect
 python3 -m loadreturn.walkthrough compare
 python3 -m loadreturn.walkthrough stamp
+python3 -m loadreturn.walkthrough retest
 ```
 
-`python3 -m loadreturn.example_records` 在标准输出生成 128 周期、每周期 256 档的源表。`--cycles`、`--points` 和 `--jump` 可缩小样本或改用读数跃变较多的源表。源表可在网页制谱，或按规格调用 HTTP 接口。项目以实际业务流程完成基线核验，自动化测试暂缓。
+`retest` 依次观察：窗口 41–46、关键载荷 60、两列允许差 3、最短连续数 3 时只安排 43 号补档；把 43 号补成同方向实测再复核，形成跨过原缺档位置 41–45 的查台架工单；按工单号取回先前的补档工单，两侧原件与安排仍是登记时的原样。最后用 32 周期、三个关键载荷的谱验收：60 在 55–58 同向漂移、90 只在一侧漏档、120 两侧都漏，只有漏档的那组需要补测，任何工单都不重复取样也不越出窗口。网页「复测工单」一栏可对当前谱生成同样的工单，结果中列出断开位置与缺测点两侧可证实的区间。`python3 -m loadreturn.example_records` 在标准输出生成 128 周期、每周期 256 档的源表。`--cycles`、`--points` 和 `--jump` 可缩小样本或改用读数跃变较多的源表。源表可在网页制谱，或按规格调用 HTTP 接口。项目以实际业务流程完成基线核验，自动化测试暂缓。

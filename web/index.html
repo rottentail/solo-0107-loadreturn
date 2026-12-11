@@ -25,7 +25,7 @@
           <label for="sample">合成原件</label>
           <select id="sample">
             <option value="arbor-r2.lrq">ARBOR7 · 日间往返</option><option value="arbor-r1.lrq">ARBOR7 · 原样代</option>
-            <option value="arbor-repeat.lrq">ARBOR7 · 换档复测</option><option value="arbor-spaced.lrq">ARBOR7 · 周期缺号</option>
+            <option value="arbor-repeat.lrq">ARBOR7 · 换档复测</option><option value="arbor-spaced.lrq">ARBOR7 · 周期缺号</option><option value="arbor-drift-left.lrq">ARBOR7 · 漂移基线</option>
             <option value="arbor-edge.lrq">ARBOR7 · 读数边界</option><option value="arbor-fault.lrq">内层未完整结束</option>
             <option value="arbor-short.lrq">外封尾部截断</option>
           </select>
@@ -49,12 +49,14 @@
         <form id="compare"><h3>两谱对读</h3><label>对照谱件<select id="peer"><option value="arbor-repeat.lrq">换档复测</option><option value="arbor-r1.lrq">同义原样代</option><option value="arbor-edge.lrq">读数边界</option></select></label><label class="upload compact" for="comparison">选择本机对照谱</label><input class="visually-hidden" id="comparison" type="file" accept=".lrq,application/octet-stream"><button>对读当前周期</button></form>
         <form id="qualify"><h3>限差判读</h3><div class="inline"><label>回差上限<input id="gap" type="number" min="0" max="65535" value="6" required></label><label>回零差上限<input id="zero" type="number" min="0" max="65535" value="2" required></label></div><button>判读整谱</button></form>
         <form id="export"><h3>整谱换版 / 选段</h3><div class="inline"><label>起始周期<input id="first" type="number" min="1" max="4294967295" value="31" required></label><label>末周期<input id="last" type="number" min="1" max="4294967295" value="32" required></label></div><label>输出谱代<select id="revision"><option value="2">短差代</option><option value="1">原样代</option></select></label><div class="inline"><button name="trim" type="submit">选段成谱</button><button id="transcode" type="button">整谱换版</button></div></form>
+        <form id="retest"><h3>复测工单</h3><label>对照谱件<select id="retest-peer"><option value="arbor-drift-right.lrq">漂移缺档</option><option value="arbor-drift-filled.lrq">补档后</option><option value="arbor-repeat.lrq">换档复测</option></select></label><label class="upload compact" for="retest-file">选择本机对照谱</label><input class="visually-hidden" id="retest-file" type="file" accept=".lrq,application/octet-stream"><div class="inline"><label>起始周期<input id="retest-first" type="number" min="1" max="4294967295" value="41" required></label><label>末周期<input id="retest-last" type="number" min="1" max="4294967295" value="46" required></label></div><div class="inline"><label>关键载荷<input id="retest-loads" value="60" required></label><label>最短连续数<input id="retest-run" type="number" min="1" max="256" value="3" required></label></div><div class="inline"><label>加载差允许<input id="retest-rise" type="number" min="0" max="65535" value="3" required></label><label>卸载差允许<input id="retest-fall" type="number" min="0" max="65535" value="3" required></label></div><button>生成复测工单</button></form>
       </div>
       <details class="composer"><summary>从源表制谱</summary><form id="mint"><label>载荷源表<textarea rows="6" id="source" spellcheck="false" required></textarea></label><button>按所选谱代制谱</button></form></details>
     </section>
     <section class="card results" aria-labelledby="result-title"><div class="card-head"><h2 id="result-title">复核结果</h2></div><div id="report" aria-live="polite"></div></section>
     <section id="archive" class="card shelf" aria-labelledby="shelf-title"><div class="card-head"><h2 id="shelf-title">原件留证</h2><div class="inline"><button id="catalog">刷新清单</button><button class="primary" id="stamp">登记当前谱</button></div></div>
-      <form id="recall" class="recall"><label>按原件指纹取回<input id="fingerprint" required pattern="[a-f0-9]{64}" maxlength="64" autocomplete="off"></label><button>核验取回</button></form><div id="inventory" aria-live="polite"></div>
+      <form id="recall" class="recall"><label>按原件指纹取回<input id="fingerprint" required pattern="[a-f0-9]{64}" maxlength="64" autocomplete="off"></label><button>核验取回</button></form>
+      <form id="retest-recall" class="recall"><label>按工单号取回交接单<input id="work-order" required pattern="[a-f0-9]{64}" maxlength="64" autocomplete="off"></label><button>核验工单</button></form><div id="inventory" aria-live="polite"></div>
     </section>
   </main>
 </body>
