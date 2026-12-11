@@ -77,4 +77,30 @@ export function connect(desk) {
   }
   get('catalog').onclick = run(showInventory);
   get('inventory').replaceChildren(node('p', '刷新清单可复核留存原件', 'muted'));
+
+  async function showHandover() {
+    const result = await call('deliveries');
+    const target = get('handover-list');
+    const pending = result.pending.length
+      ? [node('p', `接收目录待稳定认领：${result.pending.map(item => item.name).join('、')}`, 'muted')]
+      : [];
+    if (!result.receipts.length) {
+      target.replaceChildren(...pending, node('p', '尚无已完成交付的回执', 'muted'));
+      return;
+    }
+    const rows = result.receipts.slice().reverse().map(item => {
+      const state = item.state === 'accepted'
+        ? node('span', item.registered ? '已接收' : '重投沿用', 'ok')
+        : node('span', '已拒收', 'fail');
+      const detail = item.state === 'accepted'
+        ? item.original_id
+        : `${item.reason.message}${item.reason.offset === undefined ? '' : `（字节 ${item.reason.offset}）`}`;
+      return [node('code', item.delivery_id.slice(0, 16)), item.source_file, state, node('code', detail)];
+    });
+    target.replaceChildren(...pending,
+      table(['交付标识', '落地文件', '结果', '原件指纹 / 拒收原因'], rows));
+  }
+  get('deliveries').onclick = run(showHandover);
+  get('handover-list').replaceChildren(node('p', '刷新可查每个已交付件的接收或拒收结果', 'muted'));
+  showHandover().catch(() => {});
 }

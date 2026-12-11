@@ -71,6 +71,12 @@ def catalog(vault, data):
     return {'originals': results}
 
 
+def deliveries(vault, data):
+    forms.fields(data)
+    journal = vault.journal
+    return {'receipts': journal.receipts(), 'pending': journal.pending(journal.inbox)}
+
+
 OPERATIONS = {'mint': mint, 'inspect': inspect, 'read': read_cycle, 'compare': compare,
               'trim': trim, 'transcode': transcode, 'qualify': qualify, 'stamp': stamp,
-              'recall': recall, 'catalog': catalog}
+              'recall': recall, 'catalog': catalog, 'deliveries': deliveries}

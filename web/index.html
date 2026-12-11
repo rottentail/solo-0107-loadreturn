@@ -53,6 +53,10 @@
       <details class="composer"><summary>从源表制谱</summary><form id="mint"><label>载荷源表<textarea rows="6" id="source" spellcheck="false" required></textarea></label><button>按所选谱代制谱</button></form></details>
     </section>
     <section class="card results" aria-labelledby="result-title"><div class="card-head"><h2 id="result-title">复核结果</h2></div><div id="report" aria-live="polite"></div></section>
+    <section id="handover" class="card shelf" aria-labelledby="handover-title"><div class="card-head"><h2 id="handover-title">收谱交接</h2><div class="inline"><button id="deliveries">刷新交接回执</button></div></div>
+      <p class="hint">台架把原件写入接收目录的临时名，写完再原子改名为 <code>.lrq</code>。工位只认领静置稳定的完整件，每件落一份交接回执，可按交付标识查回接收或拒收结果。</p>
+      <div id="handover-list" aria-live="polite"></div>
+    </section>
     <section id="archive" class="card shelf" aria-labelledby="shelf-title"><div class="card-head"><h2 id="shelf-title">原件留证</h2><div class="inline"><button id="catalog">刷新清单</button><button class="primary" id="stamp">登记当前谱</button></div></div>
       <form id="recall" class="recall"><label>按原件指纹取回<input id="fingerprint" required pattern="[a-f0-9]{64}" maxlength="64" autocomplete="off"></label><button>核验取回</button></form><div id="inventory" aria-live="polite"></div>
     </section>

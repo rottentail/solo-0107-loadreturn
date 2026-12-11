@@ -4,6 +4,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from . import assets, http_reply, request
 from .fault import Rejection
+from .intake import Intake
+from .journal import Journal
 from .operations import OPERATIONS
 from .vault import Vault
 
@@ -13,10 +15,19 @@ PREFIX = '/loadreturn/'
 class Workstation(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, port, home):
+    def __init__(self, port, home, inbox=None):
         self.vault = Vault(home)
+        self.vault.journal = Journal(home)
+        self.intake = Intake(self.vault, self.vault.journal, inbox_dir=inbox)
         self.slots = threading.BoundedSemaphore(8)
         super().__init__(('127.0.0.1', port), Handler)
+        self.intake.start()
+
+    def server_close(self):
+        try:
+            self.intake.stop()
+        finally:
+            super().server_close()
 
     def process_request(self, connection, address):
         if not self.slots.acquire(blocking=False):
@@ -82,9 +93,12 @@ def main():
     parser = argparse.ArgumentParser(description='载回谱本机工位')
     parser.add_argument('--port', type=int, default=8617)
     parser.add_argument('--home', type=Path, default=Path('.loadreturn'))
+    parser.add_argument('--inbox', type=Path, default=None,
+                        help='台架落地谱件的接收目录，默认为主目录下的 inbox')
     args = parser.parse_args()
-    with Workstation(args.port, args.home) as server:
+    with Workstation(args.port, args.home, inbox=args.inbox) as server:
         print(f'http://127.0.0.1:{server.server_port}{PREFIX}', flush=True)
+        print(f'接收目录：{server.intake.inbox}', flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

@@ -12,7 +12,8 @@ KEY = re.compile(r'[0-9a-f]{64}\Z', re.ASCII)
 
 class Vault:
     def __init__(self, home):
-        self.directory = Path(home) / 'impressions'
+        self.home = Path(home)
+        self.directory = self.home / 'impressions'
         self.directory.mkdir(parents=True, exist_ok=True)
 
     def _path(self, key):
