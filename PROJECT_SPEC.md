@@ -36,6 +36,7 @@
 | `read` | `content, ordinal` | 读取单一周期所有档位 |
 | `compare` | `left, right, ordinal` | 对读两谱相同载荷的带方向差值 |
 | `trim` | `content, first, last, version` | 截取闭区间内完整周期并复读 |
+| `patrol` | `content, tickets, requests, quota, version` | 合并已签抽检单，按夜班名额排定可复读待检谱并出覆盖单 |
 | `transcode` | `content, version` | 维持读数身份换版并复读 |
 | `qualify` | `content, gap_limit, zero_limit` | 返回整谱结果和逐周期超差理由 |
 | `stamp` | `content` | 登记原件，重复登记返回已有原件身份 |
@@ -43,6 +44,16 @@
 | `catalog` | 空对象 | 查询最前 64 个留证候选及可取回状态 |
 
 `source` 的字段为 `fixture`、`interval_ms` 和 `cycles`。每个 `cycles` 元素含 `ordinal` 与 `rows`，每个 `rows` 元素依次为整数载荷、加载读数和卸载读数。`examples/arbor-main.json` 提供一份可直接制谱的源表。
+
+### 抽检续单（patrol）
+
+`tickets` 是白班已签抽检单数组，每张含 `application`（申请号）、`shift`（`day` 或 `night`）、整件 `trace_id`、`original_id`，以及 `cycles`；每个周期条目为 `{"ordinal", "trace_id"}`，其中周期 `trace_id` 是该周期单独以原样代编码后的 SHA-256，作为该周期旧实检的读数身份。`requests` 是本次续单申请数组，每张含 `application` 与申报的未检周期号 `cycles`。
+
+- 沿用与失效按**逐周期**读数指纹判定：当前谱某周期的逐周期指纹与任一旧单留存值相同，旧班实检可沿用（`carried`）；全部不同说明换档或改读数使旧结果失效（`superseded`），该周期排入改谱重检。整件指纹随任一周期改变而变化，不能用于逐周期判同义。
+- 待检队列先排改谱重检的已检周期（保留当前谱周期顺序），再按 `requests` 的申请号顺序排从未检查的周期。重叠旧单覆盖同一周期只占一个名额，夜班按不同周期计数，最多排 `quota` 个。
+- 待检成品由被点名的完整周期组装，保留原周期号，允许跨过已沿用或未排检周期（非连续），经编码复读后随 `content` 返回。
+- 覆盖单逐周期给出结论与出处申请号、班次、原件指纹；旧单覆盖但当前谱缺失的周期、以及名额排不下的周期列入 `owed` 欠验范围。每个未检周期都必须由一份续单申请申报，否则拒收。
+
 
 ## 责任边界
 

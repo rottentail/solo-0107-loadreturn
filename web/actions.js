@@ -48,6 +48,31 @@ export function connect(desk) {
     await desk.load(Promise.resolve(result.content), '新制谱件');
     prepared(result, '制谱完成');
   });
+  get('patrol').onsubmit = run(async () => {
+    let tickets;
+    let requests;
+    try {
+      tickets = JSON.parse(get('patrol-tickets').value);
+      requests = JSON.parse(get('patrol-requests').value);
+    } catch { throw new Error('抽检单或续单申请无法按 JSON 读取'); }
+    const result = await call('patrol', {
+      content: desk.content(), tickets, requests,
+      quota: numeric('patrol-quota'), version: Number(get('revision').value),
+    });
+    const statusText = {carried: '沿用实检', superseded: '改谱失效', owed: '欠验'};
+    const sourceText = {recheck: '改谱重检', fresh: '未检新排'};
+    report(
+      node('p', `夜班名额 ${result.quota} · 本次排检 ${result.allocated} 个不同周期`),
+      node('p', '待检队列（先改谱重检，再按申请号排未检）'),
+      table(['周期', '来源'], result.queue.map(row => [row.ordinal, sourceText[row.source]])),
+      node('p', '接班覆盖单'),
+      table(['周期', '结论', '沿用申请号', '班次', '原件指纹'],
+        result.coverage.map(row => [row.ordinal, statusText[row.status], row.application, row.shift, row.original_id.slice(0, 16)])),
+      node('p', `仍欠验范围：${result.owed.length ? result.owed.map(row => row.ordinal).join('、') : '无'}`),
+      result.owed.length ? table(['周期', '结论', '出处申请号'], result.owed.map(row =>
+        [row.ordinal, statusText[row.status], row.application ?? '本次名额不足'])) : node('p', '本班已结清全部待检周期', 'muted'));
+    prepared(result, '待检谱成品');
+  });
   get('stamp').onclick = run(async () => {
     const result = await call('stamp', {content: desk.content()});
     report(node('p', result.registered ? '原件已经登记' : '原件已留证'), node('code', result.original_id));

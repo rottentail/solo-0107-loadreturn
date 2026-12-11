@@ -71,4 +71,11 @@ fetch('examples/arbor-main.json').then(response => {
   if (!response.ok) throw new Error('源表暂不可读');
   return response.text();
 }).then(text => { if (!get('source').value) get('source').value = text; }).catch(() => {});
+fetch('examples/arbor-patrol-seed.json').then(response => {
+  if (!response.ok) throw new Error('续单样例暂不可读');
+  return response.json();
+}).then(seed => {
+  if (!get('patrol-tickets').value) get('patrol-tickets').value = JSON.stringify(seed.tickets, null, 2);
+  if (!get('patrol-requests').value) get('patrol-requests').value = JSON.stringify(seed.requests, null, 2);
+}).catch(() => {});
 desk.load(sample('arbor-r2.lrq'), '合成原件');

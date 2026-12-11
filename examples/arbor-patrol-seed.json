@@ -1,0 +1,56 @@
+{
+  "tickets": [
+    {
+      "application": "A-100",
+      "shift": "day",
+      "trace_id": "862e49b3837acde1de0b8cb4675f89c67e36f7e1121ddfb4bbe9ea87e7db82c3",
+      "original_id": "862e49b3837acde1de0b8cb4675f89c67e36f7e1121ddfb4bbe9ea87e7db82c3",
+      "cycles": [
+        {
+          "ordinal": 31,
+          "trace_id": "9e509155037fe59a541363153096eebf74113ccde53c605eaa83b499362e3b74"
+        },
+        {
+          "ordinal": 32,
+          "trace_id": "ca2932548ba6b751cc3fab4bb56871a908231119a5b53f78ffd97b2a9115e3b6"
+        }
+      ]
+    },
+    {
+      "application": "A-101",
+      "shift": "day",
+      "trace_id": "862e49b3837acde1de0b8cb4675f89c67e36f7e1121ddfb4bbe9ea87e7db82c3",
+      "original_id": "4d7937a6ff61cabc406db6946b3b7dcdc3734cdc40677e9f16351cd9e9a9fe65",
+      "cycles": [
+        {
+          "ordinal": 32,
+          "trace_id": "ca2932548ba6b751cc3fab4bb56871a908231119a5b53f78ffd97b2a9115e3b6"
+        },
+        {
+          "ordinal": 33,
+          "trace_id": "8dfff6c60cce504b8324e3e888abc0e9746c4d591126aa1f9dcf256e6d147d51"
+        }
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "application": "A-200",
+      "cycles": [
+        34
+      ]
+    },
+    {
+      "application": "A-201",
+      "cycles": [
+        35
+      ]
+    },
+    {
+      "application": "A-202",
+      "cycles": [
+        36
+      ]
+    }
+  ]
+}

@@ -28,6 +28,7 @@
             <option value="arbor-repeat.lrq">ARBOR7 · 换档复测</option><option value="arbor-spaced.lrq">ARBOR7 · 周期缺号</option>
             <option value="arbor-edge.lrq">ARBOR7 · 读数边界</option><option value="arbor-fault.lrq">内层未完整结束</option>
             <option value="arbor-short.lrq">外封尾部截断</option>
+            <option value="arbor-patrol.lrq">ARBOR7 · 抽检续单当前谱</option><option value="arbor-legacy.lrq">ARBOR7 · 旧原件工位</option>
           </select>
           <button class="primary" id="example">载入并核验</button>
         </div>
@@ -51,6 +52,12 @@
         <form id="export"><h3>整谱换版 / 选段</h3><div class="inline"><label>起始周期<input id="first" type="number" min="1" max="4294967295" value="31" required></label><label>末周期<input id="last" type="number" min="1" max="4294967295" value="32" required></label></div><label>输出谱代<select id="revision"><option value="2">短差代</option><option value="1">原样代</option></select></label><div class="inline"><button name="trim" type="submit">选段成谱</button><button id="transcode" type="button">整谱换版</button></div></form>
       </div>
       <details class="composer"><summary>从源表制谱</summary><form id="mint"><label>载荷源表<textarea rows="6" id="source" spellcheck="false" required></textarea></label><button>按所选谱代制谱</button></form></details>
+      <details class="composer" id="patrol-block"><summary>周期截谱抽检续单</summary><form id="patrol">
+        <label>夜班名额<input id="patrol-quota" type="number" min="1" max="256" value="3" required></label>
+        <label>已签抽检单 JSON<textarea rows="5" id="patrol-tickets" spellcheck="false" required></textarea></label>
+        <label>本次续单申请 JSON<textarea rows="4" id="patrol-requests" spellcheck="false" required></textarea></label>
+        <button>排定可复读待检谱</button>
+      </form></details>
     </section>
     <section class="card results" aria-labelledby="result-title"><div class="card-head"><h2 id="result-title">复核结果</h2></div><div id="report" aria-live="polite"></div></section>
     <section id="archive" class="card shelf" aria-labelledby="shelf-title"><div class="card-head"><h2 id="shelf-title">原件留证</h2><div class="inline"><button id="catalog">刷新清单</button><button class="primary" id="stamp">登记当前谱</button></div></div>

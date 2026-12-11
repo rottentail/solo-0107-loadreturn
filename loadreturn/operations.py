@@ -1,4 +1,4 @@
-from . import codec, forms, overlay, qualification, receipts, transform
+from . import codec, forms, overlay, patrol, qualification, receipts, transform
 from .cycles import one
 from .fault import Rejection
 
@@ -34,6 +34,14 @@ def compare(vault, data):
 def trim(vault, data):
     raw, first, last, version = forms.fields(data, 'content', 'first', 'last', 'version')
     return receipts.artifact(transform.trim(upload(raw), first, last, version))
+
+
+def patrol_plan(vault, data):
+    raw, tickets, requests, quota, version = forms.fields(
+        data, 'content', 'tickets', 'requests', 'quota', 'version')
+    outcome = patrol.plan(upload(raw), tickets, requests, quota, version)
+    artifact = outcome.pop('artifact')
+    return {**outcome, **receipts.artifact(artifact)}
 
 
 def transcode(vault, data):
@@ -72,5 +80,5 @@ def catalog(vault, data):
 
 
 OPERATIONS = {'mint': mint, 'inspect': inspect, 'read': read_cycle, 'compare': compare,
-              'trim': trim, 'transcode': transcode, 'qualify': qualify, 'stamp': stamp,
-              'recall': recall, 'catalog': catalog}
+              'trim': trim, 'patrol': patrol_plan, 'transcode': transcode,
+              'qualify': qualify, 'stamp': stamp, 'recall': recall, 'catalog': catalog}
