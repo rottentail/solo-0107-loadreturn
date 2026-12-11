@@ -6,11 +6,12 @@
   <title>载回谱 · 台架交接工位</title>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="desk.js"></script>
+  <script type="module" src="handover.js"></script>
 </head>
 <body>
   <header class="top"><div class="shell masthead">
     <a class="wordmark" href="./"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> 载回谱</a>
-    <nav aria-label="工位导航"><a href="#intake">收谱</a><a href="#operations">复核</a><a href="#archive">留证</a></nav>
+    <nav aria-label="工位导航"><a href="#intake">收谱</a><a href="#operations">复核</a><a href="#handover">交班接收</a><a href="#archive">留证</a></nav>
     <span class="local"><i></i>本机工位</span>
   </div></header>
   <main class="shell">
@@ -53,6 +54,67 @@
       <details class="composer"><summary>从源表制谱</summary><form id="mint"><label>载荷源表<textarea rows="6" id="source" spellcheck="false" required></textarea></label><button>按所选谱代制谱</button></form></details>
     </section>
     <section class="card results" aria-labelledby="result-title"><div class="card-head"><h2 id="result-title">复核结果</h2></div><div id="report" aria-live="polite"></div></section>
+    <section id="handover" class="card handover-panel" aria-labelledby="handover-title">
+      <div class="card-head"><h2 id="handover-title">交班接收 · 替换确认与台账</h2><span class="format">单周期确认 / 撤回 / 交班谱</span></div>
+      <div class="ho-grid">
+        <form id="ho-receive" class="ho-form">
+          <h3>① 接收交接单</h3>
+          <label>交接单号<input id="ho-sheet" value="HO-3133" autocomplete="off"></label>
+          <div class="inline"><label>起始周期<input id="ho-first" type="number" min="1" max="4294967295" value="31" required></label><label>末周期<input id="ho-last" type="number" min="1" max="4294967295" value="33" required></label></div>
+          <label>争议周期（逗号分隔，留空表示无争议）<input id="ho-disputed" value="31" placeholder="31"></label>
+          <div class="ho-bases">
+            <div class="inline">
+              <button type="button" id="ho-load-synonyms">装入 r1+r2 同义原件</button>
+              <label class="upload compact" for="ho-files">选择本机原件（可多选）</label>
+              <input class="visually-hidden" id="ho-files" type="file" accept=".lrq,application/octet-stream" multiple>
+            </div>
+            <ul id="ho-base-list" class="ho-filelist"><li class="muted">尚未装入原始两份</li></ul>
+          </div>
+          <button class="primary" type="submit">接收交接单</button>
+          <div id="ho-sheet-view" class="ho-view" aria-live="polite"></div>
+        </form>
+        <form id="ho-confirm" class="ho-form">
+          <h3>② 班长签单周期替换确认</h3>
+          <label>交接单号<input id="ho-c-sheet" value="HO-3133" autocomplete="off"></label>
+          <label>争议周期号<input id="ho-c-ordinal" type="number" min="1" max="4294967295" value="31" required></label>
+          <label>复测原件<select id="ho-retest-sample">
+            <option value="arbor-repeat.lrq">arbor-repeat.lrq · 31 号局部复测</option>
+            <option value="arbor-r1.lrq">arbor-r1.lrq · 原样代原件</option>
+            <option value="arbor-r2.lrq">arbor-r2.lrq · 短差代原件</option>
+          </select></label>
+          <label class="upload compact" for="ho-retest-file">或选择本机复测件（优先于下拉样本）</label>
+          <input class="visually-hidden" id="ho-retest-file" type="file" accept=".lrq,application/octet-stream">
+          <div class="inline"><label>确认号（可空自动）<input id="ho-c-id" placeholder="CF-31-1" autocomplete="off"></label><label>替掉哪次确认（首次留空）<input id="ho-c-replaces" placeholder="CF-31-1" autocomplete="off"></label></div>
+          <div class="inline"><label>签署班长<input id="ho-signer" value="班长"></label><label>事由<input id="ho-reason" placeholder="采用哪件复测"></label></div>
+          <button type="submit">签替换确认</button>
+          <div id="ho-confirm-view" class="ho-view" aria-live="polite"></div>
+        </form>
+        <form id="ho-revoke" class="ho-form">
+          <h3>③ 交撤回单（可先于确认到达）</h3>
+          <label>所指确认号<input id="ho-r-target" placeholder="CF-31-1" autocomplete="off"></label>
+          <div class="inline"><label>撤回单号（可空自动）<input id="ho-r-id" placeholder="W-31-1" autocomplete="off"></label><label>撤回人<input id="ho-r-by" value="班长"></label></div>
+          <label>撤回事由<input id="ho-r-reason" placeholder="例如：复测用错台架，单独撤回"></label>
+          <button type="submit">交撤回单</button>
+          <div id="ho-revoke-view" class="ho-view" aria-live="polite"></div>
+        </form>
+        <div class="ho-form">
+          <h3>④ 交班谱成品与旧单核验</h3>
+          <label>交接单号<input id="ho-a-sheet" value="HO-3133" autocomplete="off"></label>
+          <label>输出谱代<select id="ho-version"><option value="2">短差代（2）</option><option value="1">原样代（1）</option></select></label>
+          <div class="inline"><button type="button" id="ho-assemble">当前裁决成谱</button><button type="button" class="primary" id="ho-issue">签发交班单</button></div>
+          <label>新交班单号（签发时可填）<input id="ho-i-id" placeholder="JP-31-1" autocomplete="off"></label>
+          <form id="ho-use" class="ho-use-form">
+            <label>出示旧交班单核验引用<input id="ho-use-id" placeholder="JP-31-1" autocomplete="off"></label>
+            <button type="submit">核验并复读旧单</button>
+          </form>
+          <div id="ho-product-view" class="ho-view" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="ho-ledger">
+        <div class="card-head"><h3>接手人台账 · 原件可独立查回</h3><button type="button" id="ho-ledger-refresh">刷新台账</button></div>
+        <div id="ho-ledger-view" class="ho-ledger-body" aria-live="polite"><p class="muted">接收交接单后刷新台账：区分正式采用、读数相同的旁证、已撤回证据，并列出仍需班长补签的缺口。</p></div>
+      </div>
+    </section>
     <section id="archive" class="card shelf" aria-labelledby="shelf-title"><div class="card-head"><h2 id="shelf-title">原件留证</h2><div class="inline"><button id="catalog">刷新清单</button><button class="primary" id="stamp">登记当前谱</button></div></div>
       <form id="recall" class="recall"><label>按原件指纹取回<input id="fingerprint" required pattern="[a-f0-9]{64}" maxlength="64" autocomplete="off"></label><button>核验取回</button></form><div id="inventory" aria-live="polite"></div>
     </section>

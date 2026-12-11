@@ -14,6 +14,8 @@ python3 -m loadreturn.server
 
 初始谱件是 `ARBOR7` 台架的日间往返，含 31、32、33 三个周期。选一段周期可查看曲线和原始档位。用「换档复测」对读会看到共同档数减少。用回差上限 6 和回零差上限 2 判读，32 周期会超差。把回差上限改为 7 即可看到整谱通过。
 
+导航中的「交班接收」是 31–33 交班的接收入口：装入 `arbor-r1.lrq` 与 `arbor-r2.lrq` 两份同义原件，用 `arbor-repeat.lrq` 为 31 号签替换确认、交撤回单，即可看到合格周期形成可复读交班谱、争议周期留空，以及台账对正式采用、读数相同旁证、已撤回证据和待补签缺口的分类。
+
 ## 样本与运行验证
 
 | 样本 | 可观察结果 |
@@ -33,4 +35,14 @@ python3 -m loadreturn.walkthrough compare
 python3 -m loadreturn.walkthrough stamp
 ```
 
-`python3 -m loadreturn.example_records` 在标准输出生成 128 周期、每周期 256 档的源表。`--cycles`、`--points` 和 `--jump` 可缩小样本或改用读数跃变较多的源表。源表可在网页制谱，或按规格调用 HTTP 接口。项目以实际业务流程完成基线核验，自动化测试暂缓。
+`python3 -m loadreturn.example_records` 在标准输出生成 128 周期、每周期 256 档的源表。`--cycles`、`--points` 和 `--jump` 可缩小样本或改用读数跃变较多的源表。源表可在网页制谱，或按规格调用 HTTP 接口。项目以实际业务流程完成基线核验。
+
+交班接收（替换确认、撤回乱序、台账分类、64 周期两争议与跨单复用）的完整业务叙述由专用核验入口一键跑完，使用隔离临时目录并包含真实 HTTP 往返，输出逐项 PASS/FAIL：
+
+```sh
+python3 -m loadreturn.handover_drill
+python3 -m loadreturn.walkthrough handover
+python3 -m unittest discover -s tests -v
+```
+
+详细领域规则与 `handover/*` 接口见 `PROJECT_SPEC.md` 的「交班接收」一节。

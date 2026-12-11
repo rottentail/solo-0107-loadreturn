@@ -44,6 +44,32 @@
 
 `source` 的字段为 `fixture`、`interval_ms` 和 `cycles`。每个 `cycles` 元素含 `ordinal` 与 `rows`，每个 `rows` 元素依次为整数载荷、加载读数和卸载读数。`examples/arbor-main.json` 提供一份可直接制谱的源表。
 
+### 交班接收：替换确认、撤回与台账（r006 扩展）
+
+工位网页新增「交班接收」入口（导航 `#handover`，脚本 `web/handover.js`），后端为 `loadreturn/handover.py` 与 `loadreturn/handover_api.py`，状态持久在 `<home>/handover/desk.json`，原件字节仍走既有留证库。它承接同一台架一段周期（示例为 ARBOR7 的 31–33）的交班：交接单登记闭区间与原始两份；班长按单个周期签替换确认，写明采用哪件复测、替掉哪次确认；撤回单单独撤回一份确认，且允许比所指确认先到。
+
+裁决不变量：
+
+- 交接单接收时先全件解码全部原件并登记留证，要求同台架、同停稳时间且闭区间周期齐全；坏件或区间缺号整单拒收，不留单据。
+- 确认绑定一张交接单和一个周期；复测必须可解码且含该周期；`replaces` 只能指向同一单同一周期当前有效的确认。新确认生效后，旧确认派生为 `superseded`。
+- 撤回单只引用确认号；目标未到达时为 `awaiting_target` 并持久挂起，确认补齐后自动派生 `withdrawn`。撤回状态优先于替换；乱序与正序的裁决快照和成品指纹一致。
+- 成谱只收有确定依据的周期：有效确认用复测周期读数；无争议周期用原始谱件；争议周期无有效确认时留空（`blanks`），台账缺口动作固定为 `leader_countersign`（班长补签）。
+- 交班谱编码后完整复读并作为原件留证；签发的交班单（issuance）冻结依据快照。`handover/use` 出示旧单时重核引用：确认已撤回返回 `409 issuance_stale`，已被替换返回 `409 issuance_superseded`。即使新确认沿用同一复测读数、复读结果乃至成品指纹相同，引用旧确认的旧单仍不得继续使用。
+- 确认按交接单隔离：同一复测原件可被多张交接单复用，各单只按自己的确认裁决；撤回一张单的确认不影响另一张单。
+- 台账逐件经留证重新查回，按使用关系分类 `adopted`（正式采用）、`corroborating`（原件指纹不同而读数指纹相同的同义旁证，如 `arbor-r1.lrq`/`arbor-r2.lrq`）、`withdrawn`（已撤回证据），并列出待补签缺口；同一件复测可在不同确认关系下兼具多种状态。
+
+| 操作 | 请求字段 | 业务结果 |
+| --- | --- | --- |
+| `handover/receive` | `sheet_id?`, `first`, `last`, `originals[]`(Base64), `disputed?[]`, `note?` | 接收交接单、登记原件，返回逐周期裁决 |
+| `handover/confirm` | `sheet_id`, `ordinal`, `retest?` 或 `retest_id?`, `confirmation_id?`, `replaces?`, `signer?`, `reason?` | 签单周期替换确认及派生状态 |
+| `handover/revoke` | `target`, `revocation_id?`, `reason?`, `by?` | 交撤回单；目标未到则挂起待对齐 |
+| `handover/ledger` | `sheet_id?` | 单据状态、原件查回、证据分类与补签缺口 |
+| `handover/assemble` | `sheet_id`, `version?` | 当前裁决交班谱（复读、附依据与留空） |
+| `handover/issue` | `sheet_id`, `issuance_id?`, `version?`, `title?` | 签发交班单、谱件留证、冻结依据快照 |
+| `handover/use` | `issuance_id` | 引用有效时精确取回复读旧单；失效结构化拒收 |
+
+核验入口：`python3 -m loadreturn.handover_drill`（69 项断言，含任务叙述全部要点与真实 HTTP）、`python3 -m loadreturn.walkthrough handover`、`python3 -m unittest discover -s tests -v`。
+
 ## 责任边界
 
 HTTP 层接收有限请求并映射拒收。外封和游标核对数据边界。两代表示只负责将字节恢复为档位。记录模型、周期规则和读数身份把编解码与领域门限连起来。读数分析根据完整记录计算对读和限差。成品操作经编码和复读才交回，原件留证负责原字节的持久发布。浏览器提供可操作的输入，显示后端裁决与原始档位。

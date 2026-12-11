@@ -4,6 +4,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from . import assets, http_reply, request
 from .fault import Rejection
+from .handover import HandoverDesk
+from .handover_api import OPERATIONS as HANDOVER_OPERATIONS
 from .operations import OPERATIONS
 from .vault import Vault
 
@@ -15,6 +17,7 @@ class Workstation(ThreadingHTTPServer):
 
     def __init__(self, port, home):
         self.vault = Vault(home)
+        self.handover = HandoverDesk(home, self.vault)
         self.slots = threading.BoundedSemaphore(8)
         super().__init__(('127.0.0.1', port), Handler)
 
@@ -64,9 +67,13 @@ class Handler(BaseHTTPRequestHandler):
         try:
             route = self.get_route()
             name = route.removeprefix('api/')
-            if name == route or name not in OPERATIONS:
+            if name == route or (name not in HANDOVER_OPERATIONS and name not in OPERATIONS):
                 raise Rejection('route', '工位没有这个操作', status=404)
-            value = OPERATIONS[name](self.server.vault, request.body(self.headers, self.rfile))
+            body = request.body(self.headers, self.rfile)
+            if name in HANDOVER_OPERATIONS:
+                value = HANDOVER_OPERATIONS[name](self.server.handover, body)
+            else:
+                value = OPERATIONS[name](self.server.vault, body)
             http_reply.json_reply(self, 200, value)
         except Rejection as error:
             http_reply.json_reply(self, error.status, error.response())
