@@ -39,6 +39,10 @@
       "command": "python3 -m loadreturn.walkthrough qualify"
     },
     {
+      "workflow_id": "release",
+      "command": "python3 -m loadreturn.walkthrough release"
+    },
+    {
       "workflow_id": "stamp",
       "command": "python3 -m loadreturn.walkthrough stamp"
     },

@@ -51,6 +51,15 @@
         <form id="export"><h3>整谱换版 / 选段</h3><div class="inline"><label>起始周期<input id="first" type="number" min="1" max="4294967295" value="31" required></label><label>末周期<input id="last" type="number" min="1" max="4294967295" value="32" required></label></div><label>输出谱代<select id="revision"><option value="2">短差代</option><option value="1">原样代</option></select></label><div class="inline"><button name="trim" type="submit">选段成谱</button><button id="transcode" type="button">整谱换版</button></div></form>
       </div>
       <details class="composer"><summary>从源表制谱</summary><form id="mint"><label>载荷源表<textarea rows="6" id="source" spellcheck="false" required></textarea></label><button>按所选谱代制谱</button></form></details>
+      <details class="composer" id="release-panel"><summary>夜班复测放行</summary><form id="release">
+        <div class="inline"><label>工单号<input id="work-order" required maxlength="32" autocomplete="off" placeholder="WO-2026-NIGHT"></label>
+        <label class="checkline"><input id="leader-confirmed" type="checkbox" required> 班长已确认复测</label></div>
+        <label>复测原件（可多份；每份填该原件对应的正式周期号，逗号分隔）
+          <input id="retest-files" type="file" accept=".lrq,application/octet-stream" multiple></label>
+        <label>各复测对应的周期号（按文件选择顺序，逗号分隔）<input id="retest-ordinals" autocomplete="off" placeholder="31,32"></label>
+        <label>许可清单（JSON：每张含 permit_id 与 cycles）<textarea rows="4" id="permit-list" spellcheck="false" required placeholder='[{"permit_id":"A","cycles":[31,32]}]'></textarea></label>
+        <button>生成放行单</button>
+      </form></details>
     </section>
     <section class="card results" aria-labelledby="result-title"><div class="card-head"><h2 id="result-title">复核结果</h2></div><div id="report" aria-live="polite"></div></section>
     <section id="archive" class="card shelf" aria-labelledby="shelf-title"><div class="card-head"><h2 id="shelf-title">原件留证</h2><div class="inline"><button id="catalog">刷新清单</button><button class="primary" id="stamp">登记当前谱</button></div></div>

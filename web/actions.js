@@ -1,6 +1,5 @@
 import {call, download, sample, selectedFile} from './wire.js';
 import {get, numeric, node, report, table} from './views.js';
-
 export function connect(desk) {
   function run(job) {
     return async event => {
@@ -32,6 +31,36 @@ export function connect(desk) {
     const labels = {gap: '回差', zero: '回零'};
     report(node('p', result.accepted ? '整谱限差通过' : '有周期超差', result.accepted ? '' : 'fail'),
       table(['周期', '最大回差', '所在载荷', '回零差', '判读'], result.cycles.map(row => [row.ordinal, row.peak_gap, row.peak_load, row.zero_delta, row.flags.map(flag => labels[flag]).join('、') || '通过'])));
+  });
+  get('release').onsubmit = run(async () => {
+    const files = Array.from(get('retest-files').files);
+    const ordinals = get('retest-ordinals').value.split(',').map(value => Number(value.trim())).filter(value => value);
+    if (!files.length) throw new Error('请选择至少一份复测原件');
+    if (files.length !== ordinals.length || ordinals.some(value => !Number.isInteger(value) || value < 1)) {
+      throw new Error('复测原件份数与周期号数量必须一致，且周期号为正整数');
+    }
+    let permits;
+    try { permits = JSON.parse(get('permit-list').value); }
+    catch { throw new Error('许可清单无法按 JSON 读取'); }
+    const confirmed = get('leader-confirmed').checked;
+    const retests = await Promise.all(files.map(async (file, index) =>
+      ({content: await selectedFile(file), ordinal: ordinals[index], confirmed})));
+    const result = await call('release', {content: desk.content(), gap_limit: numeric('gap'),
+      zero_limit: numeric('zero'), work_order: get('work-order').value.trim(), retests, permits});
+    const reasonLabels = {formal: '正式合格', retest: '复测放行', missing_retest: '缺复测',
+      retest_outside: '复测仍超差', no_permit: '无可用许可'};
+    const heading = node('p',
+      `工单 ${result.work_order} · 放行 ${result.released_cycles.length} 条，留验 ${result.held_cycles.length} 条 · 消费许可 ${result.permit_consumed}/${result.permit_total}`,
+      result.accepted ? '' : 'fail');
+    const releaseTable = table(['周期', '去向', '依据', '许可号', '超差项'], result.dispositions.map(row =>
+      [row.ordinal, row.status === 'released' ? '可放行' : '留验', reasonLabels[row.reason],
+       row.permit_id ?? '—', row.flags.join('、') || '—']));
+    const ledger = table(['许可号', '覆盖周期', '本单消费', '剩余额度'], result.permits.map(item =>
+      [item.permit_id, item.covers.join('、'), item.consumed ? '已消费' : '未消费', item.remaining]));
+    const audit = table(['复测周期', '复测原件指纹', '同限差判读', '消费许可'], result.retests.map(item =>
+      [item.ordinal, node('code', item.original_id), item.within_limit ? '合格' : '超差', item.permit ?? '—']));
+    report(heading, node('h3', '装箱放行单'), releaseTable, node('h3', '设备组额度核对'), ledger,
+      node('h3', '投入复测原件'), audit);
   });
   get('export').onsubmit = run(async () => {
     const result = await call('trim', {content: desk.content(), first: numeric('first'), last: numeric('last'), version: Number(get('revision').value)});

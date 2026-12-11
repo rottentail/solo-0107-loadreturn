@@ -31,6 +31,13 @@ python3 -m loadreturn.server
 python3 -m loadreturn.walkthrough inspect
 python3 -m loadreturn.walkthrough compare
 python3 -m loadreturn.walkthrough stamp
+python3 -m loadreturn.walkthrough release
 ```
+
+`release` 演练夜班复测放行，全部走真实 HTTP 请求并逐项断言：
+
+1. 用日间谱制出甲、乙、丙三条严格超差周期。许可 A 覆盖甲、乙，许可 B 覆盖甲、丙；首次复核优先放行甲、乙，丙留验，每张许可只消费一次。把甲的正式数据改到恰好等于上限后，三条全过，甲按正式合格放行且不耗许可。
+2. 另投一批 32 个超差周期，配 8 张部分重叠的许可；打乱许可与复测顺序后裁决完全一致，最多消费 8 次。
+3. 两名操作员同时给不同工单提交相同许可清单，各自按本工单的交班合同独立复核，额度互不串单。
 
 `python3 -m loadreturn.example_records` 在标准输出生成 128 周期、每周期 256 档的源表。`--cycles`、`--points` 和 `--jump` 可缩小样本或改用读数跃变较多的源表。源表可在网页制谱，或按规格调用 HTTP 接口。项目以实际业务流程完成基线核验，自动化测试暂缓。

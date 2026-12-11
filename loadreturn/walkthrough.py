@@ -56,8 +56,13 @@ def inputs(action, port):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['mint', 'inspect', 'read', 'compare', 'trim', 'transcode', 'qualify', 'stamp', 'recall', 'catalog'])
+    parser.add_argument('action', choices=['mint', 'inspect', 'read', 'compare', 'trim', 'transcode',
+                                           'qualify', 'release', 'stamp', 'recall', 'catalog'])
     action = parser.parse_args().action
+    if action == 'release':
+        from .release_drill import run
+        print(json.dumps(run(), ensure_ascii=False, indent=2))
+        return
     with tempfile.TemporaryDirectory(prefix='loadreturn-') as home, Workstation(0, home) as server:
         runner = threading.Thread(target=server.serve_forever, daemon=True)
         runner.start()

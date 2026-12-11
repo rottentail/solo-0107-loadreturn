@@ -1,4 +1,4 @@
-from . import codec, forms, overlay, qualification, receipts, transform
+from . import clearance, codec, forms, overlay, qualification, receipts, transform
 from .cycles import one
 from .fault import Rejection
 
@@ -47,6 +47,14 @@ def qualify(vault, data):
     return {**receipts.identity(verified), **qualification.qualify(verified.record, gap_limit, zero_limit)}
 
 
+def release(vault, data):
+    raw, gap_limit, zero_limit, work, retests, permits = forms.fields(
+        data, 'content', 'gap_limit', 'zero_limit', 'work_order', 'retests', 'permits')
+    verified = upload(raw)
+    note = clearance.build_release(verified.record, gap_limit, zero_limit, work, retests, permits)
+    return {**receipts.identity(verified), **note}
+
+
 def stamp(vault, data):
     raw, = forms.fields(data, 'content')
     verified = upload(raw)
@@ -72,5 +80,5 @@ def catalog(vault, data):
 
 
 OPERATIONS = {'mint': mint, 'inspect': inspect, 'read': read_cycle, 'compare': compare,
-              'trim': trim, 'transcode': transcode, 'qualify': qualify, 'stamp': stamp,
-              'recall': recall, 'catalog': catalog}
+              'trim': trim, 'transcode': transcode, 'qualify': qualify, 'release': release,
+              'stamp': stamp, 'recall': recall, 'catalog': catalog}
