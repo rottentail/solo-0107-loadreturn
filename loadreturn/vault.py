@@ -12,8 +12,12 @@ KEY = re.compile(r'[0-9a-f]{64}\Z', re.ASCII)
 
 class Vault:
     def __init__(self, home):
-        self.directory = Path(home) / 'impressions'
+        self.home = Path(home)
+        self.directory = self.home / 'impressions'
         self.directory.mkdir(parents=True, exist_ok=True)
+        # 会签单台账与原件留证共用同一受信本机目录，但各自独立持久化。
+        from .signing import SigningLedger
+        self.ledger = SigningLedger(self.home)
 
     def _path(self, key):
         if not isinstance(key, str) or not KEY.fullmatch(key):

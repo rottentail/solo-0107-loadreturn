@@ -10,7 +10,7 @@
 <body>
   <header class="top"><div class="shell masthead">
     <a class="wordmark" href="./"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> 载回谱</a>
-    <nav aria-label="工位导航"><a href="#intake">收谱</a><a href="#operations">复核</a><a href="#archive">留证</a></nav>
+    <nav aria-label="工位导航"><a href="#intake">收谱</a><a href="#operations">复核</a><a href="#countersign">零点会签</a><a href="#archive">留证</a></nav>
     <span class="local"><i></i>本机工位</span>
   </div></header>
   <main class="shell">
@@ -51,6 +51,31 @@
         <form id="export"><h3>整谱换版 / 选段</h3><div class="inline"><label>起始周期<input id="first" type="number" min="1" max="4294967295" value="31" required></label><label>末周期<input id="last" type="number" min="1" max="4294967295" value="32" required></label></div><label>输出谱代<select id="revision"><option value="2">短差代</option><option value="1">原样代</option></select></label><div class="inline"><button name="trim" type="submit">选段成谱</button><button id="transcode" type="button">整谱换版</button></div></form>
       </div>
       <details class="composer"><summary>从源表制谱</summary><form id="mint"><label>载荷源表<textarea rows="6" id="source" spellcheck="false" required></textarea></label><button>按所选谱代制谱</button></form></details>
+    </section>
+    <section id="countersign" aria-labelledby="cs-title" class="card control-panel">
+      <div class="card-head"><h2 id="cs-title">零点校正会签 · 跨换班</h2><span class="format">参考清单按实测顺序登记</span></div>
+      <div class="cs-body">
+        <p class="cs-rule">工位接收待校谱与零载参考清单。仅当待校周期前后各有<strong>同台架、同停稳间隔</strong>的有效参考，且两份参考的<strong>加载零点、卸载零点分别</strong>在允许漂移内，该周期才会签；周期采用它前一份参考的对应零点对两列独立校正，校正后越过原读数边界即暂缓该周期。会签交付可直接复读的校正谱件与可重做参考资格判断的凭据。</p>
+        <div class="cs-scripts" role="group" aria-label="r007 剧本">
+          <span>载入剧本：</span>
+          <button type="button" data-script="r007-round1.json">首轮 31/32/33 · 4 参考（只交 31、33）</button>
+          <button type="button" data-script="r007-round2.json">迟到参考 · 第二张会签单</button>
+          <button type="button" data-script="r007-128.json">128 周期 · 4 分界 · 重复登记</button>
+          <button type="button" data-script="r007-parallel-a.json">同名台架单 A</button>
+          <button type="button" data-script="r007-parallel-b.json">同名台架单 B</button>
+        </div>
+        <form id="cs-form">
+          <label>会签请求 JSON
+            <textarea id="cs-request" rows="11" spellcheck="false" placeholder='{"content":"待校谱 Base64","references":["参考 Base64 或 {content,position|after_ordinal|before_ordinal}"],"load_drift_limit":3,"unload_drift_limit":3,"version":1}'></textarea>
+          </label>
+          <div class="inline cs-actions">
+            <button class="primary" type="submit">提交会签</button>
+            <button type="button" id="cs-verify">复核最近凭据</button>
+            <button type="button" id="cs-sheets">刷新会签单</button>
+          </div>
+        </form>
+        <div id="cs-report" aria-live="polite"><p class="muted">载入剧本或粘贴请求后提交会签；结果与凭据在此逐周期列示。</p></div>
+      </div>
     </section>
     <section class="card results" aria-labelledby="result-title"><div class="card-head"><h2 id="result-title">复核结果</h2></div><div id="report" aria-live="polite"></div></section>
     <section id="archive" class="card shelf" aria-labelledby="shelf-title"><div class="card-head"><h2 id="shelf-title">原件留证</h2><div class="inline"><button id="catalog">刷新清单</button><button class="primary" id="stamp">登记当前谱</button></div></div>

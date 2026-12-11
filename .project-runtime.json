@@ -49,6 +49,10 @@
     {
       "workflow_id": "catalog",
       "command": "python3 -m loadreturn.walkthrough catalog"
+    },
+    {
+      "workflow_id": "countersign",
+      "command": "python3 -m loadreturn.r007"
     }
   ]
 }

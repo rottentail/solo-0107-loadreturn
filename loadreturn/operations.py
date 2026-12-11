@@ -1,4 +1,4 @@
-from . import codec, forms, overlay, qualification, receipts, transform
+from . import codec, forms, overlay, qualification, receipts, transform, countersign
 from .cycles import one
 from .fault import Rejection
 
@@ -73,4 +73,10 @@ def catalog(vault, data):
 
 OPERATIONS = {'mint': mint, 'inspect': inspect, 'read': read_cycle, 'compare': compare,
               'trim': trim, 'transcode': transcode, 'qualify': qualify, 'stamp': stamp,
-              'recall': recall, 'catalog': catalog}
+              'recall': recall, 'catalog': catalog,
+              'countersign': countersign.countersign,
+              'sign': countersign.countersign,
+              'countersign_verify': countersign.verify_credential,
+              'credential_verify': countersign.verify_credential,
+              'sheets': countersign.list_sheets,
+              'sheet': countersign.get_sheet}

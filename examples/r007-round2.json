@@ -1,0 +1,28 @@
+{
+  "content": "TFJRRgFBUkJPUjcAAADIAAMAAAB4AAAAHwAFAAAAHgAA//f/+QAeABUAGQA8ADQAOQBaAFMAVQB4AHEAcQAAACAABQAAAB4AAP/4//oAHgAWABsAPAA1ADwAWgBUAFcAeABzAHMAAAAhAAUAAAAeAAD/9//5AB4AFQAZADwANAA5AFoAUwBVAHgAcQBxu78lSw==",
+  "load_drift_limit": 3,
+  "unload_drift_limit": 3,
+  "version": 1,
+  "references": [
+    {
+      "content": "TFJRRgFBUkJPUjcAAADIAAEAAAAWAAADhQACAAAADAAAAAAAAAAKAAEAASICMZk=",
+      "position": 0
+    },
+    {
+      "content": "TFJRRgFBUkJPUjcAAADIAAEAAAAWAAADhgACAAAADAAAAAEAAQAKAAIAAqsXRyQ=",
+      "after_ordinal": 31
+    },
+    {
+      "content": "TFJRRgFBUkJPUjcAAADIAAEAAAAWAAADiQACAAAADAAAAAIAAgAKAAMAA5YorRM=",
+      "after_ordinal": 32
+    },
+    {
+      "content": "TFJRRgFBUkJPUjcAAADIAAEAAAAWAAADhwACAAAADAAAAAgAAgAKAAkAA5rstM0=",
+      "after_ordinal": 32
+    },
+    {
+      "content": "TFJRRgFBUkJPUjcAAADIAAEAAAAWAAADiAACAAAADAAAAAkABAAKAAoABUb9GBY=",
+      "position": 3
+    }
+  ]
+}

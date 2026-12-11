@@ -2,6 +2,7 @@ import {call, sample, selectedFile} from './wire.js';
 import {facts, get, metrics, node, notice, report, table} from './views.js';
 import {graph} from './chart.js';
 import {connect} from './actions.js';
+import {connectCountersign} from './countersign.js';
 
 const plot = graph(get('chart'));
 let serial = 0;
@@ -60,6 +61,7 @@ const desk = {
   },
 };
 connect(desk);
+connectCountersign();
 get('example').onclick = () => desk.load(sample(get('sample').value), '合成原件');
 get('original').onchange = event => {
   const file = event.target.files[0];

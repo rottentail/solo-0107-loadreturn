@@ -108,6 +108,19 @@
         "loadreturn/example_records.py",
         "loadreturn/walkthrough.py"
       ]
+    },
+    {
+      "id": "countersign",
+      "name": "零点校正会签",
+      "owns": "参考时间轴、两列漂移资格、零点校正与溢出暂缓、会签凭据和不可变台账",
+      "paths": [
+        "loadreturn/correction.py",
+        "loadreturn/countersign.py",
+        "loadreturn/signing.py",
+        "loadreturn/r007.py",
+        "web/countersign.js",
+        "tests/test_countersign.py"
+      ]
     }
   ],
   "workflows": [
@@ -308,6 +321,30 @@
         "交付状态"
       ],
       "verification": "python3 -m loadreturn.walkthrough catalog"
+    },
+    {
+      "id": "countersign",
+      "name": "零点校正会签",
+      "entry": "POST /loadreturn/api/countersign",
+      "success": "合格周期按前参考两列校正并出复读谱件与可重做凭据",
+      "failure": "参考缺夹、台架停稳不符、漂移超限或校正溢出的周期暂缓；坏参考整单拒收",
+      "module_ids": [
+        "http",
+        "domain",
+        "analysis",
+        "artifact",
+        "vault",
+        "countersign",
+        "web",
+        "example"
+      ],
+      "steps": [
+        "按实测顺序登记并按指纹去重参考",
+        "合并时间轴取相邻前后参考并逐项漂移裁决",
+        "用前参考零点独立校正两列并核对 i16 边界",
+        "编码复读校正谱、落会签单与凭据"
+      ],
+      "verification": "python3 -m loadreturn.r007"
     }
   ],
   "complexity": {

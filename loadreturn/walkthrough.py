@@ -56,12 +56,23 @@ def inputs(action, port):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['mint', 'inspect', 'read', 'compare', 'trim', 'transcode', 'qualify', 'stamp', 'recall', 'catalog'])
+    parser.add_argument('action', choices=['mint', 'inspect', 'read', 'compare', 'trim',
+                                          'transcode', 'qualify', 'stamp', 'recall',
+                                          'catalog', 'countersign', 'r007'])
     action = parser.parse_args().action
     with tempfile.TemporaryDirectory(prefix='loadreturn-') as home, Workstation(0, home) as server:
         runner = threading.Thread(target=server.serve_forever, daemon=True)
         runner.start()
         try:
+            if action in ('countersign', 'r007'):
+                # r007 剧本本身覆盖首轮/迟到参考二轮/128 分界/并行同名台架，
+                # 直接复用本进程内已启动的工位与隔离留证目录。
+                from .r007 import run_scenario
+                report = run_scenario(port=server.server_port, home=home)
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+                if not report['passed']:
+                    raise SystemExit(1)
+                return
             normal, alternative = inputs(action, server.server_port)
             outcomes = []
             for data in (normal, alternative):
