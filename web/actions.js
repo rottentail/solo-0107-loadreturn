@@ -48,6 +48,33 @@ export function connect(desk) {
     await desk.load(Promise.resolve(result.content), '新制谱件');
     prepared(result, '制谱完成');
   });
+  get('substitute').onsubmit = run(async () => {
+    const leftFile = get('sub-left').files[0];
+    const rightFile = get('sub-right').files[0];
+    const left = leftFile ? await selectedFile(leftFile) : desk.content();
+    const right = rightFile ? await selectedFile(rightFile) : await sample('arbor-repeat.lrq');
+    const loads = get('sub-loads').value.split(',').map(text => Number(text.trim()));
+    const result = await call('substitute', {
+      left, right, ordinal: numeric('sub-ordinal'), loads,
+      span_limit: numeric('sub-span'), rise_limit: numeric('sub-rise'), fall_limit: numeric('sub-fall'),
+    });
+    const reason = {out_of_range: '超出测量范围', span_exceeded: '超过允许夹档跨度',
+      rise_over_limit: '加载超上限', fall_over_limit: '卸载超上限'};
+    const mode = {measured: '实测', interpolated: '内插', none: '未覆盖'};
+    const rows = result.orders.map(order => {
+      const [l, r] = order.evidence;
+      return [order.load, order.status === 'issued' ? '发出' : '留待补测',
+        mode[l.mode], l.rise ?? '—', l.fall ?? '—', mode[r.mode], r.rise ?? '—', r.fall ?? '—',
+        order.reasons.map(code => reason[code] || code).join('、') || '通过'];
+    });
+    const segments = result.coverage.segments.map(segment =>
+      `${segment.first_load}–${segment.last_load}（${segment.load_count} 档）`).join('；') || '无可替代区间';
+    report(
+      node('p', `临时代用单 · ${result.fixture} · 周期 ${result.ordinal} · 发出 ${result.issued_count} 档 / 留待 ${result.pending_count} 档`),
+      node('p', `共同可替代载荷区间：${segments}`, 'muted'),
+      node('p', `留证原件：${result.originals.map(item => item.original_id.slice(0, 12)).join(' / ')}`, 'muted'),
+      table(['载荷', '裁决', '左谱方式', '左加载', '左卸载', '右谱方式', '右加载', '右卸载', '依据'], rows));
+  });
   get('stamp').onclick = run(async () => {
     const result = await call('stamp', {content: desk.content()});
     report(node('p', result.registered ? '原件已经登记' : '原件已留证'), node('code', result.original_id));

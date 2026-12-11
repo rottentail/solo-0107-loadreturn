@@ -38,14 +38,28 @@
 | `trim` | `content, first, last, version` | 截取闭区间内完整周期并复读 |
 | `transcode` | `content, version` | 维持读数身份换版并复读 |
 | `qualify` | `content, gap_limit, zero_limit` | 返回整谱结果和逐周期超差理由 |
+| `substitute` | `left, right, ordinal, loads, span_limit, rise_limit, fall_limit` | 出具临时代用单：用同台架同停稳两次复测替代缺失工单读数 |
 | `stamp` | `content` | 登记原件，重复登记返回已有原件身份 |
 | `recall` | `original_id` | 复读并取回精确原件 |
 | `catalog` | 空对象 | 查询最前 64 个留证候选及可取回状态 |
 
 `source` 的字段为 `fixture`、`interval_ms` 和 `cycles`。每个 `cycles` 元素含 `ordinal` 与 `rows`，每个 `rows` 元素依次为整数载荷、加载读数和卸载读数。`examples/arbor-main.json` 提供一份可直接制谱的源表。
 
+### 临时代用单
+
+正式工单读数缺失时，夜班用同一台架、同一停稳间隔的两次复测（`left`、`right`，各为 `.lrq` 原件）对一个复测周期 `ordinal` 出具一张临时代用单。两次复测的台架代号与停稳毫秒必须一致，且都持有该周期，否则按对读同类规则拒收。`loads` 是严格上升的待调载荷工单档，`span_limit` 是工单允许的相邻实测档夹档跨度，`rise_limit`、`fall_limit` 分别是加载列与卸载列的安全上限（等于上限可用）。
+
+对每个待调载荷分别独立裁决，两份复测都满足才可把该档发给调台员：
+
+- **覆盖**：载荷命中实测档，或落在该谱最小与最大实测载荷之间。超出任一谱测量范围记 `out_of_range`，留待补测。
+- **夹档跨度**：实测命中直接采用实测读数（`mode=measured`）；未命中时在相邻实测档之间按两列直线取值（`mode=interpolated`），夹档宽度严格大于 `span_limit` 记 `span_exceeded`，留待补测。
+- **安全上限**：夹档两端（实测命中时即该档）两列读数的较大值分别不超过 `rise_limit`、`fall_limit`，超限记 `rise_over_limit` 或 `fall_over_limit`。线性函数的极值在端点，故只核验端点即可覆盖内插值。
+- 直线取值遇到半值时向远离零方向取整（`rounding=half_up_away_from_zero`）。
+
+输出抬头含两份留证原件的原件指纹、读数指纹、谱代及各自测量范围；每条调台决定附两份复测各自的方式、夹档端点、取值和上限命中状态，接班人可逐条复读。`coverage` 给出两次复测共同可替代的载荷包络（两谱测量范围交集），并按连续可出单工单档切成闭区间段：留待补测的档使区间在该处断开，其后仍覆盖且合格的档照常另起一段出单；每段两个端点都附两份原件的实测值与可用性核对。同一原件在一张单内按字节只解码一次；不同工单请求无共享状态，允许跨度不同的两张工单并行且结果独立。
+
 ## 责任边界
 
 HTTP 层接收有限请求并映射拒收。外封和游标核对数据边界。两代表示只负责将字节恢复为档位。记录模型、周期规则和读数身份把编解码与领域门限连起来。读数分析根据完整记录计算对读和限差。成品操作经编码和复读才交回，原件留证负责原字节的持久发布。浏览器提供可操作的输入，显示后端裁决与原始档位。
 
-运行 `python3 -m compileall -q loadreturn` 检查 Python 源码。README 中的运行入口用真实 HTTP 请求走过每个工作流的成功及异常分支。正式测试套件暂缓。
+运行 `python3 -m compileall -q loadreturn` 检查 Python 源码。README 中的运行入口用真实 HTTP 请求走过每个工作流的成功及异常分支。正式测试套件暂缓。临时代用单的开发验收脚本位于 `dev/accept_substitute.py`，经真实 HTTP 调用覆盖夹档上限、端点等于上限、跨度断开、32 个分散工单档、原件单次解码与并行独立性。

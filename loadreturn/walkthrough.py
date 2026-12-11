@@ -6,12 +6,17 @@ import tempfile
 import threading
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+from . import codec, forms
 from .assets import ROOT
 from .server import PREFIX, Workstation
 
 
 def example(name):
     return base64.b64encode((ROOT / 'examples' / f'arbor-{name}.lrq').read_bytes()).decode('ascii')
+
+
+def minted(source):
+    return base64.b64encode(codec.encode(forms.source(source), 2)).decode('ascii')
 
 
 def post(port, action, data):
@@ -50,13 +55,34 @@ def inputs(action, port):
     if action == 'recall':
         _, entry = post(port, 'stamp', plain)
         return {'original_id': entry['original_id']}, {'original_id': '0' * 64}
+    if action == 'substitute':
+        # 同一台架、同一停稳的两份复测，相邻档 30；span_limit 40 允许一档内插。
+        left_cycles = [{'ordinal': 41, 'rows': [[0, 0, 1], [30, 30, 33], [60, 62, 64],
+                                                [90, 95, 97], [120, 126, 128]]}]
+        right_cycles = [{'ordinal': 41, 'rows': [[0, 1, 2], [30, 31, 34], [60, 63, 65],
+                                                 [90, 96, 98], [120, 127, 129]]}]
+        base = {'left': minted({'fixture': 'ARBOR7', 'interval_ms': 200, 'cycles': left_cycles}),
+                'right': minted({'fixture': 'ARBOR7', 'interval_ms': 200, 'cycles': right_cycles}),
+                'ordinal': 41, 'loads': [0, 15, 30, 45, 60, 90, 105, 120],
+                'span_limit': 40, 'rise_limit': 130, 'fall_limit': 130}
+        spaced = dict(base)
+        # 90 落在 60→120 的 60 宽夹档内，超出允许跨度，必须在那里断开。
+        spaced['left'] = minted({'fixture': 'ARBOR7', 'interval_ms': 200,
+                                 'cycles': [{'ordinal': 41,
+                                             'rows': [[0, 0, 1], [30, 30, 33], [60, 62, 64],
+                                                      [120, 126, 128]]}]})
+        spaced['right'] = minted({'fixture': 'ARBOR7', 'interval_ms': 200,
+                                  'cycles': [{'ordinal': 41,
+                                              'rows': [[0, 1, 2], [30, 31, 34], [60, 63, 65],
+                                                       [120, 127, 129]]}]})
+        return base, spaced
     post(port, 'stamp', plain)
     return {}, {'unknown': True}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['mint', 'inspect', 'read', 'compare', 'trim', 'transcode', 'qualify', 'stamp', 'recall', 'catalog'])
+    parser.add_argument('action', choices=['mint', 'inspect', 'read', 'compare', 'trim', 'transcode', 'qualify', 'stamp', 'recall', 'catalog', 'substitute'])
     action = parser.parse_args().action
     with tempfile.TemporaryDirectory(prefix='loadreturn-') as home, Workstation(0, home) as server:
         runner = threading.Thread(target=server.serve_forever, daemon=True)

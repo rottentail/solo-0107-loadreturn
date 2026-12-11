@@ -1,4 +1,4 @@
-from . import codec, forms, overlay, qualification, receipts, transform
+from . import codec, forms, overlay, qualification, receipts, substitute, transform
 from .cycles import one
 from .fault import Rejection
 
@@ -71,6 +71,22 @@ def catalog(vault, data):
     return {'originals': results}
 
 
+def issue_substitute(vault, data):
+    fields = forms.fields(data, 'left', 'right', 'ordinal', 'loads',
+                          'span_limit', 'rise_limit', 'fall_limit')
+    left_raw, right_raw, ordinal, loads, span_limit, rise_limit, fall_limit = fields
+    memo = {}
+
+    def once(raw):
+        # 同一张单内同一原件只做一次全件解码，后续严格复读缓存结果。
+        if raw not in memo:
+            memo[raw] = codec.decode(forms.blob(raw))
+        return memo[raw]
+
+    return substitute.build(once(left_raw), once(right_raw), ordinal, loads,
+                            span_limit, rise_limit, fall_limit)
+
+
 OPERATIONS = {'mint': mint, 'inspect': inspect, 'read': read_cycle, 'compare': compare,
               'trim': trim, 'transcode': transcode, 'qualify': qualify, 'stamp': stamp,
-              'recall': recall, 'catalog': catalog}
+              'recall': recall, 'catalog': catalog, 'substitute': issue_substitute}

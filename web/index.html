@@ -51,6 +51,20 @@
         <form id="export"><h3>整谱换版 / 选段</h3><div class="inline"><label>起始周期<input id="first" type="number" min="1" max="4294967295" value="31" required></label><label>末周期<input id="last" type="number" min="1" max="4294967295" value="32" required></label></div><label>输出谱代<select id="revision"><option value="2">短差代</option><option value="1">原样代</option></select></label><div class="inline"><button name="trim" type="submit">选段成谱</button><button id="transcode" type="button">整谱换版</button></div></form>
       </div>
       <details class="composer"><summary>从源表制谱</summary><form id="mint"><label>载荷源表<textarea rows="6" id="source" spellcheck="false" required></textarea></label><button>按所选谱代制谱</button></form></details>
+      <details class="composer" id="substitute-panel"><summary>临时代用单 · 两次复测替代缺失工单读数</summary><form id="substitute">
+        <div class="inline">
+          <label>复测周期<input id="sub-ordinal" type="number" min="1" max="4294967295" value="31" required></label>
+          <label>允许夹档跨度<input id="sub-span" type="number" min="0" max="65535" value="40" required></label>
+        </div>
+        <div class="inline">
+          <label>加载安全上限<input id="sub-rise" type="number" min="-32768" max="32767" value="130" required></label>
+          <label>卸载安全上限<input id="sub-fall" type="number" min="-32768" max="32767" value="130" required></label>
+        </div>
+        <label class="upload compact" for="sub-left">选择第一份复测原件（默认当前谱）</label><input class="visually-hidden" id="sub-left" type="file" accept=".lrq,application/octet-stream">
+        <label class="upload compact" for="sub-right">选择第二份复测原件（默认换档复测样件）</label><input class="visually-hidden" id="sub-right" type="file" accept=".lrq,application/octet-stream">
+        <label>待调载荷（逗号分隔，严格上升）<input id="sub-loads" value="0,15,30,45,60,90,120" required></label>
+        <button>出具临时代用单</button>
+      </form></details>
     </section>
     <section class="card results" aria-labelledby="result-title"><div class="card-head"><h2 id="result-title">复核结果</h2></div><div id="report" aria-live="polite"></div></section>
     <section id="archive" class="card shelf" aria-labelledby="shelf-title"><div class="card-head"><h2 id="shelf-title">原件留证</h2><div class="inline"><button id="catalog">刷新清单</button><button class="primary" id="stamp">登记当前谱</button></div></div>
